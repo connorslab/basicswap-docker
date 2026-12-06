@@ -4,9 +4,11 @@ Run the native BasicSwap browser UI on an amd64 Linux container host. Compose pu
 
 ## Start and sign in
 
-From the directory containing `compose.yaml`, use Docker with Compose v2.
+Create a directory for this installation and download its [release Compose file](https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.1/compose.yaml). Use Docker with Compose v2.
 
 ```sh
+mkdir paperclip-basicswap && cd paperclip-basicswap
+curl -fLO https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.1/compose.yaml
 docker compose pull basicswap
 docker compose up -d --no-build
 docker compose ps
@@ -66,6 +68,23 @@ docker compose -p basicswap-restored run --rm --no-deps -T --entrypoint sh basic
   -ec 'cd /data/orderbook && test -z "$(ls -A)" && tar -xf -' < "$archive" &&
   docker compose -p basicswap-restored up -d --no-build
 docker compose -p basicswap-restored exec basicswap bsx-health
+```
+
+## Install from the signed release archive
+
+The [release](https://github.com/connorslab/basicswap-docker/releases/tag/v0.19.5-paperclip.1) includes the tested Docker image as a compressed archive. Download the release assets into a dedicated directory to verify them with GnuPG and GNU coreutils. The Paperclip release key has primary fingerprint `AC12 1D21 CE3B B408 763D D608 1651 28AF 9E2F 3216`.
+
+```sh
+gpg --show-keys --fingerprint paperclip-release-signing-key.asc
+gpg --import paperclip-release-signing-key.asc
+gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum --check SHA256SUMS
+```
+
+After verification, load the image and start it alongside the downloaded Compose file. First-time wallet setup still needs outbound network access.
+
+```sh
+docker load --input basicswap-docker-0.19.5-paperclip.1-linux-amd64.docker.tar.gz
+docker compose up -d --no-build --pull never
 ```
 
 ## Build locally
