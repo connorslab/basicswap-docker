@@ -15,6 +15,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Verify the engine pin belongs to the fork's dev branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pin=$(sed -nE 's@^ADD https://codeload.github.com/connorslab/basicswap/tar.gz/([0-9a-f]{40}) .*@\1@p' Dockerfile.runtime)
+          [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/connorslab/basicswap/compare/$pin...dev" --jq '.merge_base_commit.sha' | grep -Fx "$pin"
       - name: Build the common runtime
         run: docker build --tag paperclip-runtime:ci --file Dockerfile.runtime .
       - name: Test the compiled runtime
