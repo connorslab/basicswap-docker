@@ -36,6 +36,28 @@ jobs:
           cd dist
           gpg --batch --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS | grep -E '^\[GNUPG:\] VALIDSIG C286AC4A28045C7BDFDB4EA88DB2EC047CA729C5 .*AC121D21CE3BB408763DD608165128AF9E2F3216$'
           sha256sum --strict --check SHA256SUMS
+      - name: Install the signed release on a fresh Docker Compose host
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          image="ghcr.io/$GITHUB_REPOSITORY_OWNER/basicswap-docker:${TAG#v}"
+          docker load --input "basicswap-docker-${TAG#v}-linux-amd64.docker.tar.gz"
+          id=$(docker image inspect "$image" --format '{{.Id}}')
+          archive="basicswap-docker-${TAG#v}-linux-amd64.oci.tar"
+          manifest=$(tar -xOf "$archive" index.json | jq -er '.manifests[0].digest | split(":")[1]')
+          test "$id" = "$(tar -xOf "$archive" "blobs/sha256/$manifest" | jq -er '.config.digest')"
+          export COMPOSE_PROJECT_NAME=bsx-release-check
+          trap 'docker compose down --volumes' EXIT
+          docker compose up -d --no-build --pull never
+          for attempt in {1..60}; do
+            if docker compose exec -T basicswap bsx-health >/dev/null 2>&1 && curl -fsS -o /dev/null http://127.0.0.1:12701/login; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose ps
+          exit 1
       - name: Push the verified images without changing existing tags
         shell: bash
         run: |

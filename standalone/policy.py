@@ -59,18 +59,21 @@ def prepare_volume(root):
         raise RuntimeError("Invalid wallet data link. Restore the complete volume.")
     if data.is_symlink() and data.resolve().parent != root:
         raise RuntimeError("Wallet stage is outside the volume.")
-    records = {"recovery-phrase": "seed", "web-password": "web", "wallet-password": "wallet"}
-    if ready.exists() or (intent.is_file() and data.exists()):
-        for name in (*records, "xmr-restore-height"):
+    activated = ready.is_file()
+    resuming = not activated and intent.is_file()
+    records = {"recovery-phrase": "seed", "web-password": "web", "wallet-password": "wallet",
+               "xmr-restore-height": "height"}
+    if activated or (resuming and data.exists()):
+        for name in records:
             path = root / name
             if path.is_symlink() or not path.is_file() or not path.stat().st_size:
                 raise RuntimeError("Incomplete recovery records. Restore the complete volume.")
-    elif intent.is_file():
+    if resuming:
         plan = json.loads(intent.read_text())
-        if any((root / name).exists() and (root / name).read_text().strip() != plan[field]
+        if any((root / name).exists() and (root / name).read_text().strip() != str(plan[field])
                for name, field in records.items()):
             raise RuntimeError("Conflicting initialization records. Restore the complete volume.")
-    else:
+    elif not activated:
         allowed = {".service.lock", "allowed-origins", "xmr-endpoint"}
         if any(p.name not in allowed for p in root.iterdir()):
             raise RuntimeError("Unrecognized volume contents. Existing wallet files preserved.")

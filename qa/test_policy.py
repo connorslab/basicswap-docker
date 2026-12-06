@@ -57,6 +57,11 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             prepare_volume(self.root)
         self.assertFalse((self.root / "initialized").exists())
+        for name in ("recovery-phrase", "web-password", "wallet-password", "xmr-restore-height"):
+            (self.root / name).write_text("conflicting fixture")
+        with self.assertRaises(RuntimeError):
+            prepare_volume(self.root)
+        self.assertEqual((self.root / "recovery-phrase").read_text(), "conflicting fixture")
 
     def test_missing_recovery_and_conflicting_intent_stop_startup(self):
         (self.root / "initializing").write_text(json.dumps({"seed": "fixture"}))
