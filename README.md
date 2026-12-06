@@ -44,6 +44,76 @@ Open the UI using `127.0.0.1` or `localhost` at the configured port. The gateway
 ssh -N -L 127.0.0.1:12701:127.0.0.1:12701 user@docker-host
 ```
 
+## Use your own wallet server
+
+Choose the connection separately for **Bitcoin (BTC)** and **Bitcoin Blake2b (XBT)**. If you already run Fulcrum or electrs, the simplest option is to point the light wallet at that indexer. BasicSwap keeps the wallet keys in its Docker volume. Direct node RPC uses named wallets on your node and requires the additional setup below. Each server must be synced to the mainnet for the coin you select.
+
+### Electrum, Fulcrum or electrs
+
+1. Open **Settings → Coins**, expand the coin, and leave **Connection Type** set to **Light Wallet (Electrum)**.
+2. Under **Electrum Servers → Clearnet**, replace the prefilled list with your endpoint, one per line. Use the Electrum protocol port. The examples below show a BTC indexer on a private Docker network and a separate XBT indexer with TLS. Substitute your own addresses.
+
+   | Wallet | Example entry | Transport |
+   | --- | --- | --- |
+   | BTC | `btc-fulcrum:50001:t` | Plain TCP on a trusted private network |
+   | XBT | `xbt-indexer.example.org:50002:s` | TLS |
+
+3. With Tor off (the default), enter just your endpoint and set **Kept Connected** to `1` to use only that indexer for this wallet. If you use Tor, also review the **TOR (.onion)** list. Select **Apply Changes** for the coin. Once active swaps have finished, run `docker compose restart basicswap`.
+4. Unlock the wallets and open **Wallets → Manage Wallet** for that coin. Check that **Server** names your indexer and **Electrum Wallet Synced** shows a height close to your node’s tip. To restore the built-in servers, clear the custom server lists, apply, and restart.
+
+**Which address can the container reach?** For a server elsewhere on your LAN, use its LAN address. For another container, join both services to the same Docker network and use its service name and internal port. For a server on the Docker host, use a LAN address it listens on, or add `extra_hosts: ["host.docker.internal:host-gateway"]` under the `basicswap` service in `compose.override.yaml` and run `docker compose up -d --no-build`. The host service must listen on an address reachable from that network. Inside BasicSwap, `127.0.0.1` means the BasicSwap container itself. [Docker Compose networking](https://docs.docker.com/compose/how-tos/networking/)
+
+### Direct Bitcoin Core or Knots RPC
+
+In `0.19.5-paperclip.1`, the packaged RPC client uses two fixed destinations. Map the applicable name to your node and make its RPC listener reachable at the indicated port. BTC and XBT can use different hosts.
+
+| Wallet | Name inside the container | Required RPC port |
+| --- | --- | --- |
+| BTC | `bitcoind.startos` | `8332` |
+| XBT | `knots-blake2b.startos` | `18443` |
+
+**Before switching**, finish active swaps, back up the [wallet volume](#wallet-data-and-recovery), and start from an initialized Docker installation. Use a wallet-enabled node with descriptor support. BasicSwap checks a post-fork block hash and needs permission to list, create, load and use its own spending and watch-only wallets. Node RPC here uses HTTP Basic authentication. Keep it on a private network or encrypted tunnel and restrict access to the BasicSwap host or container network.
+
+**1. Map the node and select the coin.** In the existing Compose directory, create `wallet-servers.json`. This example prepares BTC for RPC and keeps XBT on its configured Electrum servers. Set either or both values to `"rpc"` as needed.
+
+```json
+{"btc":"rpc","xbt":"public"}
+```
+
+Add the following to `compose.override.yaml`. Replace the example IPs and omit the host entry for any coin staying on Electrum. Make the JSON file readable by UID 1000. It contains only the two selections.
+
+```yaml
+services:
+  basicswap:
+    extra_hosts:
+      - "bitcoind.startos=192.0.2.10"
+      - "knots-blake2b.startos=192.0.2.11"
+    volumes:
+      - ./wallet-servers.json:/data/electrum.json:ro
+```
+
+The host entries change only name resolution. If your node listens on a different port, provide a private port mapping at the required port. For nodes on a shared Docker network, you can instead assign the corresponding hostname as a network alias on each node service.
+
+**2. Verify and save the RPC login before recreating the app.** Run this from an interactive terminal. It prompts for a dedicated RPC username and a URL-safe password, checks the chain and wallet RPC, and saves the login in the existing volume. Change the final argument to `xbt` for the XBT node. Repeat for each coin you set to RPC.
+
+```sh
+docker compose run --rm --no-deps --entrypoint python basicswap -c '
+import getpass, json, subprocess, sys
+login = {"coin": sys.argv[1], "user": input("RPC username: "), "password": getpass.getpass("RPC password: ")}
+subprocess.run(["bsx-admin", "set-node-login"], input=json.dumps(login), text=True, check=True)
+' btc
+```
+
+Check the complete selection while the existing app is still running. A successful check exits silently. For a connection refusal, check the node's listener and firewall. A wrong-chain error means the alias reaches the other chain's node.
+
+```sh
+docker compose run --rm --no-deps -T --entrypoint bsx-admin basicswap check-servers < wallet-servers.json
+```
+
+**3. Activate and verify.** Run `docker compose up -d --no-build --force-recreate basicswap` to load the selection. Unlock BasicSwap, then go to **Settings → Coins → the selected coin → Full Node (RPC) → Apply Changes**. Review the mode-switch dialog, including any option to transfer funds, before confirming. Run `docker compose restart basicswap`, unlock again, and check **Wallets** for the **Full Node** badge, the expected wallet seed, and a synced height. The remote node now holds a wallet with spending keys. Include its wallets in your backups.
+
+**To return to Electrum**, keep the RPC node reachable. First switch the coin to **Light Wallet (Electrum)** in BasicSwap, apply, confirm, and restart. Then change its entry in `wallet-servers.json` to `"public"` and run `docker compose up -d --no-build --force-recreate basicswap`. You can now select your indexer as described above.
+
 ## Wallet data and recovery
 
 Compose stores the complete installation in its project-scoped `wallets` volume mounted at `/data/orderbook`. Reuse the same project name or directory for restarts and updates. The service runs as UID and GID 1000. It generates private wallet and web credentials, writes its initialization plan before creating wallets, and retains the original wallet stage across restarts. If startup reports incomplete records, stop and restore a complete backup. Removing the volume, including with `docker compose down -v`, deletes this installation’s wallets.
