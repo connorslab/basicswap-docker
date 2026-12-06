@@ -1,0 +1,32 @@
+name: Build and test Docker images
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linux-amd64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build the common runtime
+        run: docker build --tag paperclip-runtime:ci --file Dockerfile.runtime .
+      - name: Test the compiled runtime
+        run: |
+          docker run --rm --network none --entrypoint python paperclip-runtime:ci \
+            -m unittest tests.basicswap.test_xbt_electrum_balance tests.basicswap.test_proof_of_funds
+      - name: Build the standalone adapter
+        run: docker build --build-arg RUNTIME_IMAGE=paperclip-runtime:ci --tag paperclip-docker:ci .
+      - name: Check the standalone configuration
+        run: |
+          docker compose config --quiet
+          docker run --rm --network none --entrypoint python paperclip-docker:ci \
+            -c 'import sys; sys.path.insert(0, "/opt/runtime"); import standalone_policy; import gateway'
+          docker run --rm --interactive --network none --entrypoint python \
+            --env PYTHONPATH=/opt/runtime:/opt/basicswap paperclip-docker:ci - < qa/test_policy.py

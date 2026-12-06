@@ -1,0 +1,66 @@
+name: Publish signed Docker images
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Signed GitHub release tag, including the leading v
+        required: true
+        type: string
+
+permissions:
+  contents: write # Required to download a staged draft release
+  packages: write
+
+concurrency:
+  group: publish-${{ inputs.tag }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify release signature and image archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-paperclip\.[0-9]+$ ]]
+          mkdir dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist
+          gpg --batch --import paperclip-release-signing-key.asc
+          cd dist
+          gpg --batch --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS | grep -E '^\[GNUPG:\] VALIDSIG C286AC4A28045C7BDFDB4EA88DB2EC047CA729C5 .*AC121D21CE3BB408763DD608165128AF9E2F3216$'
+          sha256sum --strict --check SHA256SUMS
+      - name: Push the verified images without changing existing tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y skopeo
+          fi
+          cd dist
+          auth="$RUNNER_TEMP/ghcr-auth.json"
+          trap 'rm -f "$auth"' EXIT
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$auth" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          for name in basicswap-runtime basicswap-docker; do
+            archive="$name-${TAG#v}-linux-amd64.oci.tar"
+            target="ghcr.io/$GITHUB_REPOSITORY_OWNER/$name:${TAG#v}"
+            grep -E "^[0-9a-f]{64}  $archive$" SHA256SUMS >/dev/null
+            grep -E '^[0-9a-f]{64}  images.lock$' SHA256SUMS >/dev/null
+            skopeo inspect --raw "oci-archive:$archive" > manifest.json
+            hash=$(sha256sum manifest.json | cut -d' ' -f1)
+            grep -Fx "$target@sha256:$hash" images.lock
+            if skopeo inspect --raw --authfile "$auth" "docker://$target" > previous.json 2>inspect.log; then
+              cmp manifest.json previous.json
+            else
+              grep -Eiq 'manifest unknown|name unknown|manifest_unknown|not found' inspect.log || { cat inspect.log >&2; exit 1; }
+              skopeo copy --preserve-digests --dest-authfile "$auth" "oci-archive:$archive" "docker://$target"
+            fi
+            skopeo inspect --raw --authfile "$auth" "docker://$target" | cmp manifest.json -
+          done

@@ -1,0 +1,3 @@
+BasicSwap is distributed under the MIT license. The application tree for this distribution is maintained in the [Paperclip fork](https://github.com/connorslab/basicswap/tree/paperclip/runtime). The first shared runtime imports the launcher, wallet setup, gateway and offline Particl wrapper from the [StartOS package at revision 17](https://github.com/connorslab/basicswap-startos/tree/062f9e7d6d0ef0d5a0169b0f57f0d1719fc965be/runtime).
+
+The image includes [Particl Core](https://github.com/particl/particl-core) and [Monero](https://github.com/monero-project/monero). Their upstream licenses and copyright notices apply to those components. The build pins both release archives by SHA-256.

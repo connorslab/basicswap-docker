@@ -1,0 +1,9 @@
+*
+!runtime/
+!runtime/**
+!standalone/
+!standalone/**
+**/__pycache__
+**/*.pyc
+!licenses/
+!licenses/**
