@@ -5,8 +5,8 @@
 | BasicSwap with XBT | [connorslab/basicswap, paperclip/runtime](https://github.com/connorslab/basicswap/tree/paperclip/runtime) | Swap protocols, wallet behavior, market maker, web application and their tests |
 | Common Linux runtime | [Dockerfile.runtime](Dockerfile.runtime) and [runtime/](runtime/) in this repository | Engine pin, dependencies, coin binaries, wallet bootstrap, admin commands and service launcher |
 | Standalone Docker | [Dockerfile](Dockerfile), [standalone/](standalone/) and [compose.yaml](compose.yaml) | Loopback web access, public wallet-server defaults and the persistent volume |
-| StartOS | [basicswap-startos](https://github.com/connorslab/basicswap-startos) | StartOS configuration, dependencies, service actions, backup hooks and package metadata |
-| Umbrel | [paperclip-umbrel-app-store](https://github.com/connorslab/paperclip-umbrel-app-store) | Umbrel authentication, available node connections, app proxy and store metadata |
+| StartOS | [basicswap-startos adapter](https://github.com/connorslab/basicswap-startos/tree/packaging/shared-runtime) | StartOS configuration, dependencies, service actions, backup hooks and package metadata |
+| Umbrel | [paperclip-umbrel-app-store adapter](https://github.com/connorslab/paperclip-umbrel-app-store/tree/packaging/shared-runtime/images/basicswap) | Umbrel authentication, available node connections, app proxy and store metadata |
 
 ### Updating BasicSwap
 
