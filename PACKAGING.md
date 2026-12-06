@@ -2,7 +2,7 @@
 
 | Component | Source of truth | What belongs there |
 | --- | --- | --- |
-| BasicSwap with XBT | [connorslab/basicswap, paperclip/runtime](https://github.com/connorslab/basicswap/tree/paperclip/runtime) | Swap protocols, wallet behavior, market maker, web application and their tests |
+| BasicSwap with XBT | [connorslab/basicswap, dev](https://github.com/connorslab/basicswap/tree/dev) | Swap protocols, wallet behavior, market maker, web application and their tests |
 | Common Linux runtime | [Dockerfile.runtime](Dockerfile.runtime) and [runtime/](runtime/) in this repository | Engine pin, dependencies, coin binaries, wallet bootstrap, admin commands and service launcher |
 | Standalone Docker | [Dockerfile](Dockerfile), [standalone/](standalone/) and [compose.yaml](compose.yaml) | Loopback web access, public wallet-server defaults and the persistent volume |
 | StartOS | [basicswap-startos adapter](https://github.com/connorslab/basicswap-startos/tree/packaging/shared-runtime) | StartOS configuration, dependencies, service actions, backup hooks and package metadata |
@@ -10,7 +10,7 @@
 
 ### Updating BasicSwap
 
-1. Integrate application changes in the fork and run its tests. The shared release branch can include shipped features outside the scope of the upstream XBT pull request.
+1. Merge application changes into `connorslab/basicswap:dev` and run its tests. The shared release branch can include shipped features outside the scope of the upstream XBT pull request.
 2. Update the commit and source archive checksum together in `Dockerfile.runtime`. Build and test the runtime once. A release pins a full commit and a SHA-256, so advancing the branch does not change older releases.
 3. Build each platform adapter from the same runtime manifest digest. Test clean startup and preserved wallet data through an upgrade. Release each adapter on its own schedule.
 4. For the standalone release, export the tested runtime and final images as OCI archives. Record both registry references and manifest digests in `images.lock`. Make a Docker-format archive of the final image for offline installation. Sign the release asset checksums with the Paperclip release key.
