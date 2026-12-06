@@ -1,0 +1,28 @@
+services:
+  basicswap:
+    image: ghcr.io/connorslab/basicswap-docker:0.19.5-paperclip.1
+    build:
+      context: .
+    platform: linux/amd64
+    user: "1000:1000"
+    restart: unless-stopped
+    stop_grace_period: 3m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      BSX_PORT: "${BSX_PORT:-12701}"
+      BSX_XMR_URL: "${BSX_XMR_URL:-}"
+    ports:
+      - "127.0.0.1:${BSX_PORT:-12701}:12701"
+    volumes:
+      - wallets:/data/orderbook
+    healthcheck:
+      test: ["CMD", "bsx-health"]
+      interval: 1m
+      timeout: 1m
+      start_period: 5m
+      retries: 3
+
+volumes:
+  wallets:
