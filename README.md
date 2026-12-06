@@ -2,6 +2,18 @@
 
 Run the native BasicSwap browser UI on an amd64 Linux container host. Compose publishes port 12701 on IPv4 loopback. BTC and XBT use public Electrum servers by default. The runtime verifies a restricted, synchronized mainnet Monero RPC endpoint, connects to Nostr relays, and keeps its internal Particl wallet offline.
 
+## Trading pairs
+
+The `0.19.5-paperclip.1` Docker release accepts offers for **14 pairs**. Each pair below works in either offer direction. XBT is Bitcoin Blake2b, BTC is Bitcoin on the SHA-256 chain, and USDC (Arc) is native USDC on Arc mainnet (`USDC_ARC` in the API).
+
+| Swap type | Pairs |
+| --- | --- |
+| Adaptor-signature swaps | XBT/BTC, XBT/XMR, XBT/LTC, BTC/XMR, BTC/LTC, LTC/XMR |
+| Ethereum contract escrow | XBT/ETH, BTC/ETH, LTC/ETH, XMR/ETH |
+| Arc contract escrow | XBT/USDC (Arc), BTC/USDC (Arc), LTC/USDC (Arc), XMR/USDC (Arc) |
+
+The escrow protocol requires exactly one contract-chain asset per swap, which rules out a direct ETH/USDC (Arc) pair. Available liquidity depends on the offers currently on the order book.
+
 ## Start and sign in
 
 Create a directory for this installation and download its [release Compose file](https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.1/compose.yaml). Use Docker with Compose v2.
