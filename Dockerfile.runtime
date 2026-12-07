@@ -1,7 +1,7 @@
 FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS source
 WORKDIR /tmp/build
-ADD https://codeload.github.com/connorslab/basicswap/tar.gz/9cdff28993d790c9d901a42ff492052cdb65754d /tmp/build/basicswap.tgz
-RUN echo '5900e2f8b4de348a7f3bd622b5e7e9c349adb6f8f00419f859a3a3a90addde76  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
+ADD https://codeload.github.com/connorslab/basicswap/tar.gz/1d3021cc4e03e04a987b3c20f9b5ef98a8ff57d6 /tmp/build/basicswap.tgz
+RUN echo 'be4f444d8e9fc4d16b77566927aaa76e3f420904a5b5b2f486633c7dc2e4a346  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
 
 FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS build
 ARG TARGETARCH=amd64
