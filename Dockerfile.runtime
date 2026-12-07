@@ -1,7 +1,7 @@
 FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS source
 WORKDIR /tmp/build
-ADD https://codeload.github.com/connorslab/basicswap/tar.gz/721d6054d660d6ba9c35a416e0434370b7321f26 /tmp/build/basicswap.tgz
-RUN echo '63dd2764f2d528d7595d76c02a877c812aaae45b07281d882a91fe0c5543fa60  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
+ADD https://codeload.github.com/connorslab/basicswap/tar.gz/2556c8f065e0a85bc3ebc938dfb6a6125dfa6b1f /tmp/build/basicswap.tgz
+RUN echo '46580186e529bfd9db10c059a8a1553cad000dfa13b2bcc42fa44c53f949b2f2  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
 
 FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS build
 ARG TARGETARCH=amd64
@@ -24,7 +24,7 @@ FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2c
 LABEL org.opencontainers.image.source="https://github.com/connorslab/basicswap-docker" \
       org.opencontainers.image.title="Paperclip BasicSwap runtime" \
       org.opencontainers.image.licenses="MIT"
-ENV HOME=/data/orderbook PYTHONPATH=/opt/basicswap PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV BSX_MANAGED_WALLET_BACKENDS=1 HOME=/data/orderbook PYTHONPATH=/opt/basicswap PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gnupg libgomp1 && rm -rf /var/lib/apt/lists/* && useradd -u 1000 -M -d /data/orderbook basicswap
 COPY --from=source /opt/basicswap /opt/basicswap
 COPY --from=build /opt/ /opt/
