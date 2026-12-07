@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 
 DEFAULTS = {"btc": "fulcrum", "xbt": "electrs-pruned"}
-CHOICES = {"btc": {"fulcrum", "fulcrum-pruned", "electrs", "public", "rpc"},
-           "xbt": {"fulcrum", "fulcrum-pruned", "electrs-pruned", "public", "rpc"}}
+LOCAL_INDEXERS = {"fulcrum", "fulcrum-pruned", "electrs", "electrs-pruned"}
+SERVERS = LOCAL_INDEXERS | {"public", "rpc"}
 COINS = {"btc": "bitcoin", "xbt": "bitcoinblake2b"}
 SERVER_KEYS = ("electrum_clearnet_servers", "electrum_onion_servers", "max_electrum_servers")
 
@@ -14,9 +14,16 @@ def selection(path=Path("/data/electrum.json")):
         value = json.loads(path.read_text())
     except FileNotFoundError:
         return DEFAULTS.copy()
-    if not isinstance(value, dict) or any(value.get(k) not in allowed for k, allowed in CHOICES.items()):
-        raise ValueError("Invalid BTC or XBT wallet server selection")
+    validate_selection(value)
     return value
+
+
+def validate_selection(value):
+    if (not isinstance(value, dict) or value.keys() != COINS.keys()
+            or any(not isinstance(server, str) or server not in SERVERS for server in value.values())):
+        raise ValueError("Invalid BTC or XBT wallet server selection")
+    if value["btc"] == value["xbt"] and value["btc"] in LOCAL_INDEXERS:
+        raise ValueError("Each local indexer serves one chain")
 
 
 def local_server(package):
@@ -71,8 +78,7 @@ def verify_index(coin, package):
 def check_selection(selected):
     from node_rpc import NodeRPC
     from setup_wallets import CONFIG, ROOT
-    if set(selected) != set(CHOICES) or any(selected[k] not in CHOICES[k] for k in CHOICES):
-        raise ValueError("Invalid server selection")
+    validate_selection(selected)
     config = json.loads(CONFIG.read_text())["chainclients"] if CONFIG.exists() else {}
     for ticker, backend in selected.items():
         if backend == "rpc":

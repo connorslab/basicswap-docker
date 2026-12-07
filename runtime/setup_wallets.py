@@ -170,7 +170,9 @@ def configure(host, port, path=CONFIG, fresh=False):
     from node_rpc import apply_node
     for ticker, backend in selected.items():
         wallet = coins[COINS[ticker]]
-        if backend.startswith("fulcrum"):
+        # Check every local indexer's chain, not only Fulcrum: either Electrs build may now
+        # serve either wallet, so a wrong pairing must fail at startup rather than silently.
+        if backend not in ("public", "rpc"):
             from electrum_settings import verify_index
             verify_index(ticker, backend)
         apply_node(ticker, wallet, backend)
