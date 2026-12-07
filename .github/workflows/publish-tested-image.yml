@@ -1,0 +1,32 @@
+name: Publish tested package image
+on:
+  push:
+    branches: [release/managed-backends8]
+    paths: [.github/workflows/publish-tested-image.yml]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARCHIVE: basicswap-runtime-0.19.5-paperclip.8-linux-amd64.oci.tar
+      IMAGE: ghcr.io/connorslab/basicswap-runtime:0.19.5-paperclip.8
+    steps:
+      - name: Verify and publish tested image
+        run: |
+          set -euo pipefail
+          command -v skopeo || { sudo apt-get update -qq && sudo apt-get install -y skopeo; }
+          gh release download 'runtime-v0.19.5-paperclip.8' --repo 'connorslab/basicswap-docker' --pattern "$ARCHIVE"
+          echo 'fb396d50d34f0c6c3945f3ef70723977be17c7949413e1434341522fd604f1bd  basicswap-runtime-0.19.5-paperclip.8-linux-amd64.oci.tar' | sha256sum -c -
+          skopeo inspect --raw "oci-archive:$ARCHIVE" > manifest
+          echo '1b8b952204269c166134c0de6741cc95e45d7c54e2a2048825abbb1bf0e83649  manifest' | sha256sum -c -
+          printf '%s' "$GH_TOKEN" | skopeo login --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          if skopeo inspect --raw "docker://$IMAGE" > existing 2>/dev/null; then cmp manifest existing; fi
+          skopeo copy --preserve-digests "oci-archive:$ARCHIVE" "docker://$IMAGE"
+          skopeo inspect --raw "docker://$IMAGE" | cmp manifest -
+
