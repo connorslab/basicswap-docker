@@ -3,8 +3,10 @@ import json
 from pathlib import Path
 
 DEFAULTS = {"btc": "fulcrum", "xbt": "electrs-pruned"}
-CHOICES = {"btc": {"fulcrum", "fulcrum-pruned", "electrs", "public", "rpc"},
-           "xbt": {"fulcrum", "fulcrum-pruned", "electrs-pruned", "public", "rpc"}}
+# Each local indexer can be built for either chain, so either wallet may select any of them.
+# The pairing is checked against the actual chain in setup_wallets.verify_index at startup.
+CHOICES = {"btc": {"fulcrum", "fulcrum-pruned", "electrs", "electrs-pruned", "public", "rpc"},
+           "xbt": {"fulcrum", "fulcrum-pruned", "electrs", "electrs-pruned", "public", "rpc"}}
 COINS = {"btc": "bitcoin", "xbt": "bitcoinblake2b"}
 SERVER_KEYS = ("electrum_clearnet_servers", "electrum_onion_servers", "max_electrum_servers")
 
@@ -16,6 +18,8 @@ def selection(path=Path("/data/electrum.json")):
         return DEFAULTS.copy()
     if not isinstance(value, dict) or any(value.get(k) not in allowed for k, allowed in CHOICES.items()):
         raise ValueError("Invalid BTC or XBT wallet server selection")
+    if value["btc"] == value["xbt"] and value["btc"] not in ("public", "rpc"):
+        raise ValueError("Each local indexer serves one chain")
     return value
 
 
