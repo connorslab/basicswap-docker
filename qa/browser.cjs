@@ -23,7 +23,7 @@ function credential(name) {
       const url = new URL(req.url());
       if (url.origin === origin && (
         ["GET", "HEAD"].includes(req.method()) ||
-        (req.method() === "POST" && ["/login", "/unlock", "/json/heartbeat", "/wallets/recovery-backup"].includes(url.pathname))
+        (req.method() === "POST" && ["/login", "/unlock", "/docker/wallets", "/json/heartbeat", "/wallets/recovery-backup"].includes(url.pathname))
       )) return route.continue();
       return route.abort();
     });
@@ -44,16 +44,59 @@ function credential(name) {
     await page.locator("#auth-btn").click();
     await page.locator("#auth-error").getByText(/Invalid password/i).waitFor();
     await inspect("login-error");
+    function locked() {
+      const info = execFileSync(engine, ["exec", container, "/opt/coins/particl/particl-cli",
+        "-datadir=/data/orderbook/data/particl", "getwalletinfo"], { encoding: "utf8" });
+      return !JSON.parse(info).unlocked_until;
+    }
+    assert.ok(locked(), "An invalid password unlocked the wallet");
+    const apiLogin = await context.request.post(origin + "/login", {
+      headers: { Origin: origin }, data: { password: credential("web-password") },
+    });
+    assert.equal(apiLogin.status(), 200);
+    assert.ok(locked(), "An API login unlocked the wallet");
+    await context.clearCookies();
     await submit("web-password");
     await page.waitForURL(url => url.pathname !== "/login");
     const session = (await context.cookies()).find(c => c.name === "basicswap_session_id");
     assert.ok(session && session.httpOnly && session.sameSite === "Lax" && !session.secure);
-    await page.goto(origin + "/unlock");
-    await page.locator("#auth-btn[name=unlock]").waitFor();
-    await inspect("unlock");
-    await submit("wallet-password");
-    await page.waitForURL(url => url.pathname !== "/unlock", { timeout: 120000 });
+    await page.goto(origin + "/wallets");
+    await page.getByText("Back up wallets", { exact: true }).waitFor();
+    await page.goto(origin + "/settings");
+    await page.getByRole("link", { name: "Wallet connections" }).click();
+    for (const ticker of ["btc", "xbt"]) {
+      const select = page.locator('select[name="' + ticker + '"]');
+      assert.equal(await select.inputValue(), "public");
+      assert.equal(await select.locator("option").count(), 6);
+      await select.selectOption("electrs-pruned");
+    }
+    await page.locator("input[name=password]").fill(credential("web-password"));
+    await page.getByRole("button", { name: "Verify and save connections" }).click();
+    await page.getByRole("status").filter({ hasText: /Each local index/ }).waitFor();
+    await inspect("wallet-connections-error");
+    await page.locator("input[name=password]").fill(credential("web-password"));
+    await page.getByRole("button", { name: "Verify and save connections" }).click();
+    await page.getByRole("status").filter({ hasText: /Connections saved/ }).waitFor();
+    await inspect("wallet-connections-saved");
 
+    assert.equal(locked(), false, "Interactive service sign-in did not unlock wallets");
+    // Exercise the read-only Compose override inside this disposable container.
+    const mount = "/data/electrum.json";
+    execFileSync(engine, ["exec", "--user", "0", container, "python", "-c",
+      "from pathlib import Path; Path('/data/electrum.json').write_text('{\"btc\":\"fulcrum\",\"xbt\":\"electrs-pruned\"}')"]);
+    try {
+      await page.goto(origin + "/docker/wallets");
+      assert.ok(await page.locator('select[name="btc"]').isDisabled());
+      assert.equal(await page.locator('select[name="xbt"]').inputValue(), "electrs-pruned");
+      assert.equal(await page.locator("button").count(), 0);
+      const resp = await context.request.post(origin + "/docker/wallets", {
+        headers: { Origin: origin }, form: { btc: "public", xbt: "public", password: credential("web-password") },
+      });
+      assert.equal(resp.status(), 409);
+      await inspect("wallet-connections-mounted");
+    } finally {
+      execFileSync(engine, ["exec", "--user", "0", container, "rm", mount]);
+    }
     const cdp = await context.newCDPSession(page);
     const sockets = new Map();
     let opened = false;

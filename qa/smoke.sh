@@ -23,7 +23,7 @@ start() {
     "$engine" run -d --pull=never --name "$name" --user 1000:1000 \
         --cap-drop=ALL --security-opt=no-new-privileges --stop-timeout=180 \
         -e "BSX_PORT=$port" -e "BSX_XMR_URL=${BSX_XMR_URL:-}" \
-        -p "127.0.0.1:$port:12701" -v "$1:/data/orderbook" "$image" >/dev/null
+        -p "127.0.0.1:$port:12701" -v "$1:/data/orderbook" "${2:-$image}" >/dev/null
     for ((attempt=0; attempt<180; attempt++)); do
         if "$engine" exec "$name" bsx-health >/dev/null 2>&1 &&
             curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$port/login"; then
@@ -45,8 +45,13 @@ stop() {
 state() {
     "$engine" exec -i "$name" python - < "$qa/state.py"
 }
-start "$original"
+start "$original" "${BSX_UPGRADE_FROM:-$image}"
 expected=$(state)
+if [[ -n ${BSX_UPGRADE_FROM:-} ]]; then
+    stop
+    start "$original"
+    [[ $(state) == "$expected" ]]
+fi
 [[ $(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Origin: http://127.0.0.1:$port" \
     "http://127.0.0.1:$port/json/heartbeat") == 401 ]]
 if [[ -n ${BSX_QA_SCREENSHOTS:-} ]]; then mkdir -p "$BSX_QA_SCREENSHOTS"; fi

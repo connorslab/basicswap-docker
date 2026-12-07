@@ -78,3 +78,12 @@ def prepare_volume(root):
         if any(p.name not in allowed for p in root.iterdir()):
             raise RuntimeError("Unrecognized volume contents. Existing wallet files preserved.")
     atomic_file(root / "allowed-origins", "".join(f"http://{host}\n" for host in authorities()))
+
+
+def index_endpoint(package):
+    prefix = "BSX_" + package.upper().replace("-", "_")
+    host = os.environ.get(prefix + "_HOST") or package + ".startos"
+    port = int(os.environ.get(prefix + "_PORT") or "50001")
+    if not host or not 1 <= port <= 65535:
+        raise ValueError("Invalid indexer endpoint")
+    return host, port

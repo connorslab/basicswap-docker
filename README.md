@@ -4,7 +4,7 @@ Run the native BasicSwap browser UI on an amd64 Linux container host. Compose pu
 
 ## Trading pairs
 
-The `0.19.5-paperclip.5` Docker release accepts offers for **14 pairs**. Each pair below works in either offer direction. XBT is Bitcoin Blake2b, BTC is Bitcoin on the SHA-256 chain, and USDC (Arc) is native USDC on Arc mainnet (`USDC_ARC` in the API).
+The `0.19.5-paperclip.6` Docker release accepts offers for **14 pairs**. Each pair below works in either offer direction. XBT is Bitcoin Blake2b, BTC is Bitcoin on the SHA-256 chain, and USDC (Arc) is native USDC on Arc mainnet (`USDC_ARC` in the API).
 
 | Swap type | Pairs |
 | --- | --- |
@@ -16,11 +16,11 @@ The escrow protocol requires exactly one contract-chain asset per swap, which ru
 
 ## Start and sign in
 
-Create a directory for this installation and download its [release Compose file](https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.5/compose.yaml). Use Docker with Compose v2.
+Create a directory for this installation and download its [release Compose file](https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.6/compose.yaml). Use Docker with Compose v2.
 
 ```sh
 mkdir paperclip-basicswap && cd paperclip-basicswap
-curl -fLO https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.5/compose.yaml
+curl -fLO https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.6/compose.yaml
 docker compose pull basicswap
 docker compose up -d --no-build
 docker compose ps
@@ -33,7 +33,9 @@ On first start, leave the volume attached while BasicSwap verifies the Monero en
 docker compose exec basicswap bsx-admin web-password
 ```
 
-When the UI asks to unlock the wallets, use the separately generated wallet password.
+Signing in with this service password unlocks the trading wallets for all authenticated users. Enabled trading automation can resume. Wallets stay locked after a restart until an operator unlocks them. If you set a separate website password in BasicSwap, sign in with it and use the service or wallet password at the unlock prompt. API login only opens a session.
+
+For encrypted backups or manual unlock, retrieve the existing wallet encryption password in a private terminal.
 
 ```sh
 docker compose exec basicswap bsx-admin wallet-password
@@ -60,7 +62,25 @@ ssh -N -L 127.0.0.1:12701:127.0.0.1:12701 user@docker-host
 
 Choose the connection separately for **Bitcoin (BTC)** and **Bitcoin Blake2b (XBT)**. If you already run Fulcrum or electrs, the simplest option is to point the light wallet at that indexer. BasicSwap keeps the wallet keys in its Docker volume. Direct node RPC uses named wallets on your node and requires the additional setup below. Each server must be synced to the mainnet for the coin you select.
 
-### Electrum, Fulcrum or electrs
+### Select a local indexer
+
+Open **Settings → Wallet connections**. BTC and XBT each default to **Public or custom Electrum servers**, which keeps any list you already saved under **Settings → Coins**. Each wallet also offers local Electrs, Electrs Pruned, Fulcrum, Fulcrum Pruned, and direct node RPC. The local indexer must serve the selected chain. BasicSwap checks its fork checkpoint when saving and again at startup.
+
+For example, if BTC Electrs Pruned and XBT Fulcrum already share a Docker network with BasicSwap, set their addresses in `compose.override.yaml`:
+
+```yaml
+services:
+  basicswap:
+    environment:
+      BSX_ELECTRS_PRUNED_HOST: btc-electrs
+      BSX_ELECTRS_PRUNED_PORT: "50001"
+      BSX_FULCRUM_HOST: xbt-fulcrum
+      BSX_FULCRUM_PORT: "50001"
+```
+
+Use `BSX_ELECTRS`, `BSX_ELECTRS_PRUNED`, `BSX_FULCRUM`, or `BSX_FULCRUM_PRUNED` with the suffix `_HOST` or `_PORT`. Each defaults to its package hostname (for example, `electrs-pruned.startos`) and plain TCP port 50001. Use these presets on a trusted private network. For a TLS endpoint, use the custom list below. Finish active swaps before recreating the container to load new environment settings. Verify and save the two choices, then restart to apply them. If you already mount `/data/electrum.json`, that file controls the selection and the browser displays it read-only.
+
+### Custom Electrum server lists
 
 1. Open **Settings → Coins**, expand the coin, and leave **Connection Type** set to **Light Wallet (Electrum)**.
 2. Under **Electrum Servers → Clearnet**, replace the prefilled list with your endpoint, one per line. Use the Electrum protocol port. The examples below show a BTC indexer on a private Docker network and a separate XBT indexer with TLS. Substitute your own addresses.
@@ -77,7 +97,7 @@ Choose the connection separately for **Bitcoin (BTC)** and **Bitcoin Blake2b (XB
 
 ### Direct Bitcoin Core or Knots RPC
 
-In `0.19.5-paperclip.5`, the packaged RPC client uses two fixed destinations. Map the applicable name to your node and make its RPC listener reachable at the indicated port. BTC and XBT can use different hosts.
+In `0.19.5-paperclip.6`, the packaged RPC client uses two fixed destinations. Map the applicable name to your node and make its RPC listener reachable at the indicated port. BTC and XBT can use different hosts.
 
 | Wallet | Name inside the container | Required RPC port |
 | --- | --- | --- |
@@ -86,7 +106,7 @@ In `0.19.5-paperclip.5`, the packaged RPC client uses two fixed destinations. Ma
 
 **Before switching**, finish active swaps, back up the [wallet volume](#wallet-data-and-recovery), and start from an initialized Docker installation. Use a wallet-enabled node with descriptor support. BasicSwap checks a post-fork block hash and needs permission to list, create, load and use its own spending and watch-only wallets. Node RPC here uses HTTP Basic authentication. Keep it on a private network or encrypted tunnel and restrict access to the BasicSwap host or container network.
 
-**1. Map the node and select the coin.** In the existing Compose directory, create `wallet-servers.json`. This example prepares BTC for RPC and keeps XBT on its configured Electrum servers. Set either or both values to `"rpc"` as needed.
+**1. Map the node and select the coin.** You can save the RPC login as described in step 2, then select **Local node (RPC)** for that wallet under **Settings → Wallet connections**. To manage the selection through Compose instead, create `wallet-servers.json`. This example prepares BTC for RPC and keeps XBT on its configured Electrum servers. Set either or both values to `"rpc"` as needed.
 
 ```json
 {"btc":"rpc","xbt":"public"}
@@ -154,7 +174,7 @@ docker compose -p basicswap-restored exec basicswap bsx-health
 
 ## Install from the signed release archive
 
-The [release](https://github.com/connorslab/basicswap-docker/releases/tag/v0.19.5-paperclip.5) includes the tested Docker image as a compressed archive. Download the release assets into a dedicated directory to verify them with GnuPG and GNU coreutils. The Paperclip release key has primary fingerprint `AC12 1D21 CE3B B408 763D D608 1651 28AF 9E2F 3216`.
+The [release](https://github.com/connorslab/basicswap-docker/releases/tag/v0.19.5-paperclip.6) includes the tested Docker image as a compressed archive. Download the release assets into a dedicated directory to verify them with GnuPG and GNU coreutils. The Paperclip release key has primary fingerprint `AC12 1D21 CE3B B408 763D D608 1651 28AF 9E2F 3216`.
 
 ```sh
 gpg --show-keys --fingerprint paperclip-release-signing-key.asc
@@ -165,7 +185,7 @@ gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum --check SHA256SUMS
 After verification, load the image and start it alongside the downloaded Compose file. First-time wallet setup still needs outbound network access.
 
 ```sh
-docker load --input basicswap-docker-0.19.5-paperclip.5-linux-amd64.docker.tar.gz
+docker load --input basicswap-docker-0.19.5-paperclip.6-linux-amd64.docker.tar.gz
 docker compose up -d --no-build --pull never
 ```
 
@@ -185,7 +205,7 @@ For packaging details, see [PACKAGING.md](PACKAGING.md).
 On a Linux test host, provide Docker or Podman, Bash, Python 3, curl, Node.js, the Node `playwright` package and its Chromium browser. Use an already loaded image. The test creates random volumes, binds a temporary loopback port and removes its fixture on exit. Fresh wallet setup requires the normal outbound network connections.
 
 ```sh
-bash qa/smoke.sh ghcr.io/connorslab/basicswap-docker:0.19.5-paperclip.5
+bash qa/smoke.sh ghcr.io/connorslab/basicswap-docker:0.19.5-paperclip.6
 ```
 
-Set `CONTAINER_ENGINE=podman` for Podman, `CHROME_BIN` for an existing Chromium executable, or `BSX_QA_SCREENSHOTS` to a private directory to retain rendered views. The suite checks access policy, generated file modes, login, unlock, websocket upgrade, sorting, filtering, clearing, encrypted recovery download, container recreation and stopped-volume restoration. Its UI actions use an unfunded fixture.
+Set `BSX_UPGRADE_FROM` to the previously released image to initialize a test wallet on that version and upgrade it before browser verification. Set `CONTAINER_ENGINE=podman` for Podman, `CHROME_BIN` for an existing Chromium executable, or `BSX_QA_SCREENSHOTS` to a private directory to retain rendered views. The suite checks access policy, generated file modes, login, unlock, websocket upgrade, sorting, filtering, clearing, encrypted recovery download, container recreation and stopped-volume restoration. Its UI actions use an unfunded fixture.

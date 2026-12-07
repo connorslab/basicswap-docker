@@ -42,4 +42,52 @@ replace(templates / "wallets.html",
         "In a private terminal, run <code>docker compose exec basicswap bsx-admin wallet-password</code>.")
 replace(engine / "basicswap.py",
         "Select Local node (RPC) in StartOS and restart BasicSwap first.",
-        "The standalone package uses light wallets for BTC and XBT.")
+        "Set Local node (RPC) in Wallet connections and restart BasicSwap first.")
+
+
+adapter = Path(__file__).parent
+copyfile(adapter / "docker_login.py", engine / "ui/docker_login.py")
+copyfile(adapter / "docker_servers.py", runtime / "docker_servers.py")
+copyfile(adapter / "servers.html", runtime / "servers.html")
+replace(engine / "http_server.py", "                session_id, cookie_header = self._create_session()\n\n                if is_json_request:",
+        """                session_id, cookie_header = self._create_session()
+                if not is_json_request and form_data.get("unlock_wallets") == ["1"]:
+                    from .ui.docker_login import unlock_after_login
+                    try:
+                        unlock_after_login(swap_client, password)
+                    except Exception:
+                        swap_client.log.warning("Docker wallet unlock requires manual attention.")
+                        self.send_response(302)
+                        self.send_header("Location", "/unlock")
+                        self.send_header(cookie_header[0], cookie_header[1])
+                        self.end_headers()
+                        return b""
+
+                if is_json_request:""")
+replace(templates / "login.html", "Please enter the password to access BasicSwap.",
+        "Sign in with the Docker service password to unlock the trading wallets for all users.")
+replace(templates / "login.html", "{% block submit_button %}",
+        '{% block form_hidden_fields %}<input type="hidden" name="unlock_wallets" value="1">{% endblock %}\n\n{% block submit_button %}')
+replace(engine / "ui/page_encryption.py", "            swap_client.unlockWallets(password)",
+        "            from .docker_login import owner_password, wallet_password\n"
+        "            swap_client.unlockWallets(wallet_password() if owner_password(password) else password)")
+replace(templates / "unlock.html", "Enter your password to access your wallets",
+        "Enter the Docker service password or the wallet encryption password.")
+replace(templates / "settings.html", "Manage your BasicSwap client and coins settings.</p>",
+        'Manage your BasicSwap client and coins settings.</p>\n'
+        '      <a class="text-blue-600 dark:text-blue-400 underline" href="/docker/wallets">Wallet connections</a>')
+replace(runtime / "gateway.py", "import asyncio", "import asyncio\nimport docker_servers")
+replace(runtime / "gateway.py", '        if request.path == "/wallets/recovery-backup":',
+        '        if request.path == "/docker/wallets":\n            return await docker_servers.settings(request, client, HTTP)\n'
+        '        if request.path == "/wallets/recovery-backup":')
+replace(runtime / "gateway.py", "    app[backup_web.EXPORT_LOCK] = asyncio.Lock()",
+        "    app[docker_servers.LOCK] = asyncio.Lock()\n    app[backup_web.EXPORT_LOCK] = asyncio.Lock()")
+replace(runtime / "electrum_settings.py", 'def selection(path=Path("/data/electrum.json")):',
+        'def selection(path=None):\n    if path is None:\n'
+        '        path = Path("/data/electrum.json")\n        if not path.exists():\n'
+        '            path = Path("/data/orderbook/wallet-servers.json")')
+replace(runtime / "electrum_settings.py", '    return f"{package}.startos:50001:t"',
+        '    from standalone_policy import index_endpoint\n    host, port = index_endpoint(package)\n'
+        '    return f"{host}:{port}:t"')
+replace(runtime / "electrum_settings.py", '    with socket.create_connection((package + ".startos", 50001), timeout=5) as conn:',
+        '    from standalone_policy import index_endpoint\n    with socket.create_connection(index_endpoint(package), timeout=5) as conn:')
