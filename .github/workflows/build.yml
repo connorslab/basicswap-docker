@@ -27,7 +27,7 @@ jobs:
       - name: Test the compiled runtime
         run: |
           docker run --rm --network none --entrypoint python paperclip-runtime:ci \
-            -m unittest tests.basicswap.test_xbt_electrum_balance tests.basicswap.test_proof_of_funds tests.basicswap.test_nostr_market
+            -m unittest tests.basicswap.test_xbt_electrum_balance tests.basicswap.test_proof_of_funds tests.basicswap.test_nostr_market tests.basicswap.test_nostr_lock_release
       - name: Build the standalone adapter
         run: docker build --build-arg RUNTIME_IMAGE=paperclip-runtime:ci --tag paperclip-docker:ci .
       - name: Check the standalone configuration
