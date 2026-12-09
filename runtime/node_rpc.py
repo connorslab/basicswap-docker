@@ -5,11 +5,11 @@ import http.client
 import json
 from pathlib import Path
 
-from basicswap.interface.xbt.chainparams import FORK_HEIGHT, XBT_FORK_HASH
+from basicswap.interface.btcb2.chainparams import FORK_HEIGHT, BTCB2_FORK_HASH
 
 NODES = {
     "btc": ("bitcoind.startos", 8332, "00000000000000000001d82da6ecccf08e07afa383f9212b0e1b95cc72430c00"),
-    "xbt": ("knots-blake2b.startos", 18443, XBT_FORK_HASH),
+    "xbt": ("knots-blake2b.startos", 18443, BTCB2_FORK_HASH),
 }
 ROOT = Path("/data/orderbook")
 RPC_FIELDS = ("rpcauth", "rpcuser", "rpcpassword", "rpchost", "rpcport",

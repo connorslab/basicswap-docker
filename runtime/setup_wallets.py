@@ -118,7 +118,7 @@ def initialize(host, port, height):
                DEFAULT_XMR_RESTORE_HEIGHT=str(restore_height), DEFAULT_RESTORE_TIME=str(plan["time"]),
                CHECK_FOR_BSX_UPDATES="false")
     prepare_cmd(stage, "--withcoins=bitcoin,bitcoinblake2b,monero,litecoin,ethereum,arc", "--ltc-mode=electrum",
-                *[f"--{ticker}-electrum-server={local_server(package)}" for ticker, package in selection().items() if package not in ("public", "rpc")], "--btc-mode=electrum", "--xbt-mode=electrum",
+                *[f"--{'btcb2' if ticker == 'xbt' else ticker}-electrum-server={local_server(package)}" for ticker, package in selection().items() if package not in ("public", "rpc")], "--btc-mode=electrum", "--btcb2-mode=electrum",
                 "--htmlhost=127.0.0.1", "--wshost=127.0.0.1", "--particl_mnemonic", "--client-auth-password",
                 input_data=(seed + "\n" + web_password + "\n").encode(), env=env)
     prepare_cmd(stage, "--addnetwork=nostr", env=dict(os.environ, NOSTR_RELAYS=",".join(PUBLIC_RELAYS)))

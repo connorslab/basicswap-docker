@@ -53,7 +53,7 @@ def configure_servers(config, selected):
 def verify_index(coin, package):
     import hashlib
     import socket
-    from basicswap.interface.xbt.headers import XBTHeaderNet
+    from basicswap.interface.btcb2.headers import BTCB2HeaderNet
     from node_rpc import FORK_HEIGHT, NODES
 
     # The chains share their genesis. Verify a header after divergence.
@@ -70,7 +70,7 @@ def verify_index(coin, package):
             call("server.version", ["BasicSwap", ["1.4", "1.8" if coin == "xbt" else "1.4.3"]], 1)
             raw = bytes.fromhex(call("blockchain.block.header", [FORK_HEIGHT], 2))
     if coin == "xbt":
-        XBTHeaderNet("mainnet").decode_header(raw, FORK_HEIGHT)
+        BTCB2HeaderNet("mainnet").decode_header(raw, FORK_HEIGHT)
     elif len(raw) != 80 or hashlib.sha256(hashlib.sha256(raw).digest()).digest()[::-1].hex() != NODES["btc"][2]:
         raise ValueError("Wrong Bitcoin checkpoint on local Electrum server")
 
