@@ -113,7 +113,6 @@ def _migrate_database(db, path, previous, current):
           AND NOT EXISTS (SELECT 1 FROM evm_signed_txs e WHERE e.bid_id=b.bid_id)
           AND NOT EXISTS (SELECT 1 FROM evm_xmr_swaps e WHERE e.bid_id=b.bid_id)
     """, args).fetchall()
-    _snapshot(path)
     expired = int(BidStates.BID_EXPIRED)
     for bid_id, history in stale:
         db.execute("UPDATE bids SET state=?, states=?, state_time=?, active_ind=0 WHERE bid_id=?",
@@ -122,6 +121,7 @@ def _migrate_database(db, path, previous, current):
                   "LEFT JOIN bidstates s ON s.state_id=b.state "
                   f"WHERE ({pair}) AND (b.in_progress=1 OR s.in_error=1 OR COALESCE(s.swap_ended,0)=0) LIMIT 1", args).fetchone():
         raise RuntimeError("Finish or recover pending XBT bids on the previous package before updating.")
+    _snapshot(path)  # Separate read connection sees the committed, pre-migration database.
     for column, names in WALLET_TABLES.items():
         for table in names:
             db.execute(f"UPDATE {table} SET {column}=:new WHERE {column}=:old", args)
