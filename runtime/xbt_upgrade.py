@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 from basicswap.chainparams import Coins, chainparams
-from basicswap.basicswap_util import BidStates
+from basicswap.basicswap_util import BidStates, canExpireBidState
 from basicswap.db import pack_state
 from setup_wallets import atomic_file
 
@@ -90,18 +90,20 @@ def _require_unused(db, coin):
 
 def _migrate_database(db, path, previous, current):
     pair = "coin_from=:old OR coin_to=:old"
-    args = {"old": previous, "new": current, "now": int(time.time()),
-            "handshake": int(BidStates.CONNECT_REQ_SENT)}
+    args = {"old": previous, "new": current, "now": int(time.time())}
     _require_unused(db, current)
     if db.execute(f"SELECT 1 FROM offers WHERE ({pair}) AND was_sent=1 AND active_ind=1 "
                   "AND expire_at>:now LIMIT 1", args).fetchone():
         raise RuntimeError("Revoke or let open XBT offers expire on the previous package before updating.")
-    # A timed-out connection request precedes the bid exchange. Require evidence
-    # that no action, reservation, signed lock, or on-chain transaction exists.
+    # The service cannot run its usual expiry pass until the migration finishes.
+    # Use its pre-accept expiry states and the legacy connection handshake.
+    expirable = ",".join(str(int(s)) for s in BidStates
+                         if canExpireBidState(s) or s == BidStates.CONNECT_REQ_SENT)
     stale = db.execute(f"""
         SELECT b.bid_id,b.states FROM bids b JOIN offers o ON o.offer_id=b.offer_id
-        WHERE ({pair}) AND b.state=:handshake AND b.expire_at<=:now AND COALESCE(b.in_progress,0)=0
+        WHERE ({pair}) AND b.state IN ({expirable}) AND b.expire_at<=:now AND COALESCE(b.in_progress,0)=0
           AND b.initiate_txn_refund IS NULL AND b.participate_txn_refund IS NULL
+          AND b.initiate_txn_redeem IS NULL AND b.participate_txn_redeem IS NULL
           AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.bid_id=b.bid_id)
           AND NOT EXISTS (SELECT 1 FROM actions a WHERE a.linked_id=b.bid_id AND a.active_ind=1)
           AND NOT EXISTS (SELECT 1 FROM wallet_locked_utxos w WHERE w.bid_id=b.bid_id)
@@ -109,7 +111,8 @@ def _migrate_database(db, path, previous, current):
           AND NOT EXISTS (SELECT 1 FROM prefunded_transactions t
                           WHERE t.linked_id IN (b.bid_id,o.offer_id) OR t.used_by=b.bid_id)
           AND NOT EXISTS (SELECT 1 FROM xmr_swaps x WHERE x.bid_id=b.bid_id
-                          AND (x.a_lock_tx IS NOT NULL OR x.a_lock_tx_id IS NOT NULL OR x.b_lock_tx_id IS NOT NULL))
+                          AND (x.a_lock_tx IS NOT NULL OR x.a_lock_tx_id IS NOT NULL OR x.b_lock_tx_id IS NOT NULL
+                               OR x.a_lock_refund_tx IS NOT NULL OR x.a_lock_spend_tx IS NOT NULL))
           AND NOT EXISTS (SELECT 1 FROM evm_signed_txs e WHERE e.bid_id=b.bid_id)
           AND NOT EXISTS (SELECT 1 FROM evm_xmr_swaps e WHERE e.bid_id=b.bid_id)
     """, args).fetchall()
@@ -117,10 +120,14 @@ def _migrate_database(db, path, previous, current):
     for bid_id, history in stale:
         db.execute("UPDATE bids SET state=?, states=?, state_time=?, active_ind=0 WHERE bid_id=?",
                    (expired, (history or b"") + pack_state(expired, args["now"]), args["now"], bid_id))
-    if db.execute(f"SELECT 1 FROM bids b JOIN offers o ON b.offer_id=o.offer_id "
-                  "LEFT JOIN bidstates s ON s.state_id=b.state "
-                  f"WHERE ({pair}) AND (b.in_progress=1 OR s.in_error=1 OR COALESCE(s.swap_ended,0)=0) LIMIT 1", args).fetchone():
-        raise RuntimeError("Finish or recover pending XBT bids on the previous package before updating.")
+    blocked = db.execute(f"SELECT b.state, COUNT(*) FROM bids b JOIN offers o ON b.offer_id=o.offer_id "
+                         "LEFT JOIN bidstates s ON s.state_id=b.state "
+                         f"WHERE ({pair}) AND (b.in_progress=1 OR s.in_error=1 OR COALESCE(s.swap_ended,0)=0) "
+                         "GROUP BY b.state ORDER BY b.state", args).fetchall()
+    if blocked:
+        states = ", ".join(f"{BidStates(state).name if state in BidStates._value2member_map_ else 'UNKNOWN'} ({count})"
+                           for state, count in blocked)
+        raise RuntimeError(f"Finish or recover pending XBT bids on the previous package before updating. Blocking states: {states}.")
     _snapshot(path)  # Separate read connection sees the committed, pre-migration database.
     for column, names in WALLET_TABLES.items():
         for table in names:
