@@ -75,6 +75,8 @@ def health():
         raise RuntimeError("BTC/XBT enabled. Monero RPC unavailable at startup; restart after it recovers.")
     for coin in ("BTC", "BTCB2", "XMR", "LTC", "ETH", "USDC_ARC"):
         info = coins.get(coin, {})
+        if coin == "BTCB2" and info.get("balance_pending"):
+            raise RuntimeError("Waiting for the first XBT Electrum balance scan.")
         if coin == "XMR" and not info.get("wallet_synced"):
             raise RuntimeError("Monero wallet scan is behind or unavailable.")
         if (info.get("locked", True) or info.get("expected_seed") is not True
