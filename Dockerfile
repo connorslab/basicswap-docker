@@ -1,4 +1,4 @@
-ARG RUNTIME_IMAGE=ghcr.io/connorslab/basicswap-runtime:0.19.5-paperclip.20@sha256:311a0c2245aa877170d82e271432d80337045a93dafb545d5113e79e9662a6c1
+ARG RUNTIME_IMAGE=ghcr.io/connorslab/basicswap-runtime:0.19.5-paperclip.21@sha256:3995dd8989b8724321311708ad104d4367d7fde247a35fc82a644b6877146e17
 FROM ${RUNTIME_IMAGE}
 LABEL org.opencontainers.image.title="Paperclip BasicSwap for Docker"
 USER root
