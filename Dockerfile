@@ -1,4 +1,4 @@
-ARG RUNTIME_IMAGE=localhost/basicswap-runtime:0.19.5-paperclip.17
+ARG RUNTIME_IMAGE=localhost/basicswap-runtime:0.19.5-paperclip.18
 FROM ${RUNTIME_IMAGE}
 LABEL org.opencontainers.image.title="Paperclip BasicSwap for Docker"
 USER root
