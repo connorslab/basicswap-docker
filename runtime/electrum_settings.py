@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-DEFAULTS = {"btc": "fulcrum", "xbt": "electrs-pruned"}
+DEFAULTS = {"btc": "public", "xbt": "public"}
 LOCAL_INDEXERS = {"fulcrum", "fulcrum-pruned", "electrs", "electrs-pruned"}
 SERVERS = LOCAL_INDEXERS | {"public", "rpc"}
 COINS = {"btc": "bitcoin", "xbt": "bitcoinblake2b"}

@@ -26,8 +26,6 @@ replace(runtime / "setup_wallets.py", 'config.setdefault("secure_cookies", True)
         'config["secure_cookies"] = False')
 replace(runtime / "setup_wallets.py", 'url = choice.read_text().strip() if choice.exists() else "https://xmr.triplebit.org:443"',
         'url = os.environ.get("BSX_XMR_URL") or (choice.read_text().strip() if choice.exists() else "https://xmr.triplebit.org:443")')
-replace(runtime / "electrum_settings.py", 'DEFAULTS = {"btc": "fulcrum", "xbt": "electrs-pruned"}',
-        'DEFAULTS = {"btc": "public", "xbt": "public"}')
 replace(runtime / "gateway.py", "    require_browser_origin(request)",
         "    from standalone_policy import require_origin\n    require_origin(request, STATE)")
 replace(runtime / "gateway.py", 'headers["X-Forwarded-Proto"] = "https"', 'headers["X-Forwarded-Proto"] = "http"')

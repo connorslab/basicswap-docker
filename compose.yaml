@@ -1,6 +1,6 @@
 services:
   basicswap:
-    image: ghcr.io/connorslab/basicswap-docker:0.19.5-paperclip.18
+    image: ghcr.io/connorslab/basicswap-docker:0.19.5-paperclip.19@sha256:f3b8588609f3c626b32742901bfe647a00ef122fa907199917a2de95e412ae81
     build:
       context: .
     platform: linux/amd64
