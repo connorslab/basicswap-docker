@@ -154,6 +154,8 @@ Compose stores the complete installation in its project-scoped `wallets` volume 
 
 In **Wallets → Back up wallets**, download the encrypted recovery file and save the wallet password separately. You can also display the recovery phrase in a private interactive terminal with `docker compose exec basicswap bsx-admin recovery-phrase`. Keep a full stopped-volume backup for the Nostr identity, database, active swaps and signed refunds.
 
+If you are upgrading an XBT wallet from coin ID 23, finish or recover pending XBT swaps, revoke your open XBT offers or let them expire, and back up the stopped volume. The upgrade moves the records to coin ID 22 and preserves the wallet derivation index and receive addresses.
+
 To back up on a POSIX host, run the commands below in a private directory. The tar archive contains credentials and recovery material. Move it to encrypted storage and record its location. The command preserves the relative `data` symlink and its target.
 
 ```sh

@@ -12,7 +12,7 @@
 
 1. Merge application changes into `connorslab/basicswap:dev` and run its tests. The shared release branch can include shipped features outside the scope of the upstream XBT pull request.
 2. Update the commit and source archive checksum together in `Dockerfile.runtime`. Build and test the runtime once. A release pins a full commit and a SHA-256, so advancing the branch does not change older releases.
-3. Build each platform adapter from the same runtime manifest digest. Test clean startup and preserved wallet data through an upgrade. Release each adapter on its own schedule.
+3. Build each platform adapter from the same runtime manifest digest. Test clean startup and preserved wallet data through an upgrade. Release each adapter on its own schedule. When releasing Umbrel, record the engine commit in the store's `upstream.json`. Advance its `main` and `packaging/shared-runtime` branches to the same tested commit. For StartOS, advance `main`, `startos-dev` and `packaging/shared-runtime` together.
 4. For the standalone release, export the tested runtime and final images as OCI archives. Record both registry references and manifest digests in `images.lock`. Make a Docker-format archive of the final image for offline installation. Sign the release asset checksums with the Paperclip release key.
 5. Upload the signed assets to a draft release and run the **Publish signed Docker images** workflow for its tag. Verify both images can be pulled without signing in, test the published Compose configuration and publish the release.
 
