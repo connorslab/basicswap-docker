@@ -120,10 +120,24 @@ def _migrate_database(db, path, previous, current):
     for bid_id, history in stale:
         db.execute("UPDATE bids SET state=?, states=?, state_time=?, active_ind=0 WHERE bid_id=?",
                    (expired, (history or b"") + pack_state(expired, args["now"]), args["now"], bid_id))
-    blocked = db.execute(f"SELECT b.state, COUNT(*) FROM bids b JOIN offers o ON b.offer_id=o.offer_id "
-                         "LEFT JOIN bidstates s ON s.state_id=b.state "
-                         f"WHERE ({pair}) AND (b.in_progress=1 OR s.in_error=1 OR COALESCE(s.swap_ended,0)=0) "
-                         "GROUP BY b.state ORDER BY b.state", args).fetchall()
+    # The engine deactivates settled refunds and swipes, but their bidstates
+    # rows do not set swap_ended. NOSCRIPT_TX_RECOVERED still needs confirmation.
+    args.update(refunded=int(BidStates.XMR_SWAP_FAILED_REFUNDED),
+                swiped=int(BidStates.XMR_SWAP_FAILED_SWIPED))
+    blocked = db.execute(f"""
+        SELECT b.state, COUNT(*) FROM bids b JOIN offers o ON b.offer_id=o.offer_id
+        LEFT JOIN bidstates s ON s.state_id=b.state
+        WHERE ({pair}) AND (b.in_progress=1 OR s.in_error=1 OR (
+            COALESCE(s.swap_ended,0)=0 AND NOT (
+                COALESCE(b.state,-1) IN (:refunded,:swiped)
+                AND COALESCE(b.in_progress,1)=0 AND COALESCE(s.swap_failed,0)=1
+                AND COALESCE(s.in_progress,1)=0 AND COALESCE(s.in_error,1)=0
+                AND NOT EXISTS (SELECT 1 FROM actions a WHERE a.linked_id=b.bid_id AND a.active_ind=1)
+                AND NOT EXISTS (SELECT 1 FROM wallet_locked_utxos w WHERE w.bid_id=b.bid_id)
+                AND NOT EXISTS (SELECT 1 FROM wallet_pending_txs w WHERE w.bid_id=b.bid_id)
+            )
+        )) GROUP BY b.state ORDER BY b.state
+    """, args).fetchall()
     if blocked:
         states = ", ".join(f"{BidStates(state).name if state in BidStates._value2member_map_ else 'UNKNOWN'} ({count})"
                            for state, count in blocked)
