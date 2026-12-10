@@ -18,7 +18,7 @@ from basicswap.util.rfc2440 import verify_rfc2440_password
 from monero_relay import PORT as MONERO_RELAY_PORT
 from recovery import show_recovery
 from setup_wallets import (CONFIG, DATA, PYTHON, READY, ROOT, WALLET_PASS, WEB_PASS,
-                          add_draft_wallets, atomic_file, configure, endpoint, initialize, read_password, verified_height)
+                          add_draft_wallets, atomic_file, configure, endpoint, initialize, initial_monero_endpoint, read_password, verified_height)
 
 BASE = "http://127.0.0.1:12700"
 
@@ -132,7 +132,7 @@ def native_start_args(start_relay):
     validation = ROOT / "verified-xmr-endpoint"
     degraded = ROOT / "monero-degraded"
     if not READY.exists():
-        height = verified_height(host, port)
+        host, port, height = initial_monero_endpoint(host, port)
         start_relay(host, port)
         initialize(host, port, height)
         migrate(DATA / 'db.sqlite')

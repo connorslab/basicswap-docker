@@ -75,6 +75,23 @@ def verified_height(host, port):
     return int(info["height"])
 
 
+def initial_monero_endpoint(host, port):
+    """Verify a fresh wallet's restore height before choosing its daemon."""
+    try:
+        return host, port, verified_height(host, port)
+    except (OSError, ValueError, KeyError, RuntimeError):
+        choice = ROOT / "xmr-endpoint"
+        if (os.environ.get("BSX_XMR_URL") or choice.exists() or DATA.exists()
+                or (ROOT / "initializing").exists() or READY.exists()
+                or (host, port) != ("https://xmr.triplebit.org", 443)):
+            raise
+    fallback = "https://us.node.monero.one"
+    height = verified_height(fallback, 443)
+    atomic_file(choice, fallback + ":443\n")
+    print("Verified the fallback Monero daemon for this new wallet: " + fallback)
+    return fallback, 443, height
+
+
 def prepare_cmd(directory, *extra, input_data=None, env=None):
     cmd = [PYTHON, "-m", "basicswap.bin.prepare", "--mainnet", "--datadir=" + str(directory),
            "--bindir=/opt/coins", "--nocores", *extra]
