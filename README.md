@@ -6,7 +6,7 @@ Run the native BasicSwap browser UI on an amd64 Linux container host. Compose pu
 
 New mainnet installations report completed swaps as maker and taker, sign supported reports with a per-swap key, and share XBT transaction references for amount matching. Public references can link wallet activity. Change these options in Settings > General. Upgrades preserve existing choices.
 
-The `0.19.5-paperclip.24` Docker release accepts offers for **14 pairs**. Each pair below works in either offer direction. XBT is Bitcoin Blake2b, BTC is Bitcoin on the SHA-256 chain, and USDC (Arc) is native USDC on Arc mainnet (`USDC_ARC` in the API).
+The `0.19.5-paperclip.25` Docker release accepts offers for **14 pairs**. Each pair below works in either offer direction. XBT is Bitcoin Blake2b, BTC is Bitcoin on the SHA-256 chain, and USDC (Arc) is native USDC on Arc mainnet (`USDC_ARC` in the API).
 
 | Swap type | Pairs |
 | --- | --- |
@@ -18,11 +18,11 @@ The escrow protocol requires exactly one contract-chain asset per swap, which ru
 
 ## Start and sign in
 
-Create a directory for this installation and download its [release Compose file](https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.24/compose.yaml). Use Docker with Compose v2.
+Create a directory for this installation and download its [release Compose file](https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.25/compose.yaml). Use Docker with Compose v2.
 
 ```sh
 mkdir paperclip-basicswap && cd paperclip-basicswap
-curl -fLO https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.24/compose.yaml
+curl -fLO https://github.com/connorslab/basicswap-docker/releases/download/v0.19.5-paperclip.25/compose.yaml
 docker compose pull basicswap
 docker compose up -d --no-build
 docker compose ps
@@ -99,7 +99,7 @@ Use `BSX_ELECTRS`, `BSX_ELECTRS_PRUNED`, `BSX_FULCRUM`, or `BSX_FULCRUM_PRUNED` 
 
 ### Direct Bitcoin Core or Knots RPC
 
-In `0.19.5-paperclip.24`, the packaged RPC client uses two fixed destinations. Map the applicable name to your node and make its RPC listener reachable at the indicated port. BTC and XBT can use different hosts.
+In `0.19.5-paperclip.25`, the packaged RPC client uses two fixed destinations. Map the applicable name to your node and make its RPC listener reachable at the indicated port. BTC and XBT can use different hosts.
 
 | Wallet | Name inside the container | Required RPC port |
 | --- | --- | --- |
@@ -178,7 +178,7 @@ docker compose -p basicswap-restored exec basicswap bsx-health
 
 ## Install from the signed release archive
 
-The [release](https://github.com/connorslab/basicswap-docker/releases/tag/v0.19.5-paperclip.24) includes the tested Docker image as a compressed archive. Download the release assets into a dedicated directory to verify them with GnuPG and GNU coreutils. The Paperclip release key has primary fingerprint `AC12 1D21 CE3B B408 763D D608 1651 28AF 9E2F 3216`.
+The [release](https://github.com/connorslab/basicswap-docker/releases/tag/v0.19.5-paperclip.25) includes the tested Docker image as a compressed archive. Download the release assets into a dedicated directory to verify them with GnuPG and GNU coreutils. The Paperclip release key has primary fingerprint `AC12 1D21 CE3B B408 763D D608 1651 28AF 9E2F 3216`.
 
 ```sh
 gpg --show-keys --fingerprint paperclip-release-signing-key.asc
@@ -189,7 +189,7 @@ gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum --check SHA256SUMS
 After verification, load the image and start it alongside the downloaded Compose file. First-time wallet setup still needs outbound network access.
 
 ```sh
-docker load --input basicswap-docker-0.19.5-paperclip.24-linux-amd64.docker.tar.gz
+docker load --input basicswap-docker-0.19.5-paperclip.25-linux-amd64.docker.tar.gz
 docker compose up -d --no-build --pull never
 ```
 
@@ -209,7 +209,7 @@ For packaging details, see [PACKAGING.md](PACKAGING.md).
 On a Linux test host, provide Docker or Podman, Bash, Python 3, curl, Node.js, the Node `playwright` package and its Chromium browser. Use an already loaded image. The test creates random volumes, binds a temporary loopback port and removes its fixture on exit. Fresh wallet setup requires the normal outbound network connections.
 
 ```sh
-bash qa/smoke.sh ghcr.io/connorslab/basicswap-docker:0.19.5-paperclip.24
+bash qa/smoke.sh ghcr.io/connorslab/basicswap-docker:0.19.5-paperclip.25
 ```
 
 Set `BSX_UPGRADE_FROM` to the previously released image to initialize a test wallet on that version and upgrade it before browser verification. Set `CONTAINER_ENGINE=podman` for Podman, `CHROME_BIN` for an existing Chromium executable, or `BSX_QA_SCREENSHOTS` to a private directory to retain rendered views. The suite checks access policy, generated file modes, login, unlock, websocket upgrade, sorting, filtering, clearing, encrypted recovery download, container recreation and stopped-volume restoration. Its UI actions use an unfunded fixture.
