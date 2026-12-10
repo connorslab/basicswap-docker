@@ -7,7 +7,6 @@ from shutil import copyfile
 
 runtime = Path("/opt/runtime")
 engine = Path("/opt/basicswap/basicswap")
-modules = engine / "static/js/modules"
 
 
 def replace(path, before, after):
@@ -31,8 +30,6 @@ replace(runtime / "gateway.py", "    require_browser_origin(request)",
 replace(runtime / "gateway.py", 'headers["X-Forwarded-Proto"] = "https"', 'headers["X-Forwarded-Proto"] = "http"')
 replace(runtime / "gateway.py", '"X-Forwarded-Proto": "https"', '"X-Forwarded-Proto": "http"')
 
-for name in ("websocket-manager.js", "summary-manager.js"):
-    replace(modules / name, "wss://${window.location.host}/ws", "ws://${window.location.host}/ws")
 
 templates = engine / "templates"
 replace(templates / "wallets.html",
