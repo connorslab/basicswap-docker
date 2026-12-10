@@ -47,7 +47,7 @@ def read_password(path):
 
 def endpoint():
     choice = ROOT / "xmr-endpoint"
-    url = choice.read_text().strip() if choice.exists() else "https://xmr.triplebit.org:443"
+    url = choice.read_text().strip() if choice.exists() else "https://us.node.monero.one:443"
     parsed = urllib.parse.urlsplit(url)
     if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
             or parsed.query or parsed.fragment or parsed.path not in ("", "/")):
@@ -83,9 +83,9 @@ def initial_monero_endpoint(host, port):
         choice = ROOT / "xmr-endpoint"
         if (os.environ.get("BSX_XMR_URL") or choice.exists() or DATA.exists()
                 or (ROOT / "initializing").exists() or READY.exists()
-                or (host, port) != ("https://xmr.triplebit.org", 443)):
+                or (host, port) != ("https://us.node.monero.one", 443)):
             raise
-    fallback = "https://us.node.monero.one"
+    fallback = "https://node.sethforprivacy.com"
     height = verified_height(fallback, 443)
     atomic_file(choice, fallback + ":443\n")
     print("Verified the fallback Monero daemon for this new wallet: " + fallback)
