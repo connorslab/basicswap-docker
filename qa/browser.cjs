@@ -60,6 +60,7 @@ function credential(name) {
     await page.waitForURL(url => url.pathname !== "/login");
     const session = (await context.cookies()).find(c => c.name === "basicswap_session_id");
     assert.ok(session && session.httpOnly && session.sameSite === "Lax" && !session.secure);
+    await page.locator("#qa-rates").evaluate(table => table.remove());
     await page.goto(origin + "/wallets");
     await page.getByText("Back up wallets", { exact: true }).waitFor();
     await page.goto(origin + "/settings");
@@ -127,6 +128,8 @@ function credential(name) {
     const rates = await page.evaluate(() => {
       const table = document.createElement("table");
       table.id = "qa-rates";
+      table.className = "bg-white dark:bg-gray-800";
+      table.style.cssText = "position:fixed;top:10px;left:10px;z-index:99999";
       for (const [from, to] of [["Bitcoin Blake2b", "Bitcoin"], ["Monero", "XBT"], ["BTCB2", "USDC (Arc)"], ["Bitcoin", "Litecoin"]]) {
         const row = table.insertRow();
         row.innerHTML = createRateColumn({ offer_id: "fixture", rate: "0.5" }, from, to);
@@ -140,6 +143,7 @@ function credential(name) {
     }
     assert.equal(await page.evaluate(() => getCoinSymbol("Bitcoin Blake2b")), "BTCB2");
     if (output) await page.locator("#qa-rates").screenshot({ path: path.join(output, "rates.png") });
+    await page.locator("#qa-rates").evaluate(table => table.remove());
     await page.goto(origin + "/wallets");
     await page.getByText("Back up wallets", { exact: true }).click();
     await inspect("wallets-backup");
