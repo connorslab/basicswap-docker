@@ -123,6 +123,23 @@ function credential(name) {
     await header.click();
     assert.notEqual(await header.innerText(), sort);
     await inspect("offers-sorted");
+    // Exercise both rate directions even when the live order book is empty.
+    const rates = await page.evaluate(() => {
+      const table = document.createElement("table");
+      table.id = "qa-rates";
+      for (const [from, to] of [["Bitcoin Blake2b", "Bitcoin"], ["Monero", "XBT"], ["BTCB2", "USDC (Arc)"], ["Bitcoin", "Litecoin"]]) {
+        const row = table.insertRow();
+        row.innerHTML = createRateColumn({ offer_id: "fixture", rate: "0.5" }, from, to);
+      }
+      document.body.append(table);
+      return Array.from(table.rows, row => row.innerText);
+    });
+    for (const [i, pair] of ["BTC/XBT", "XBT/XMR", "USDC_ARC/XBT", "LTC/BTC"].entries()) {
+      assert.ok(rates[i].includes("0.50000000 " + pair), rates[i]);
+      assert.ok(rates[i].includes("2.00000000 " + pair.split("/").reverse().join("/")), rates[i]);
+    }
+    assert.equal(await page.evaluate(() => getCoinSymbol("Bitcoin Blake2b")), "BTCB2");
+    if (output) await page.locator("#qa-rates").screenshot({ path: path.join(output, "rates.png") });
     await page.goto(origin + "/wallets");
     await page.getByText("Back up wallets", { exact: true }).click();
     await inspect("wallets-backup");
