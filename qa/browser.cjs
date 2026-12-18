@@ -105,7 +105,29 @@ function credential(name) {
     cdp.on("Network.webSocketHandshakeResponseReceived", e => {
       if (sockets.get(e.requestId) === origin.replace("http:", "ws:") + "/ws" && e.response.status === 101) opened = true;
     });
+    // A slow XBT provider can leave the first price snapshot incomplete.
+    const priceReads = [];
+    await page.route(origin + "/json/coinprices", route => {
+      priceReads.push(route.request().postDataJSON().refresh);
+      const rates = { BTC: 50000, LTC: 40, ETH: 1500, XMR: 350, USDC_ARC: 1 };
+      if (priceReads.length > 1) rates.BTCB2 = 162.5;
+      return route.fulfill({ json: { currency: "USD", source: "oracle", rates } });
+    });
+    await page.route(origin + "/json/coinhistory", route => route.fulfill({ json: {
+      data: { BTCB2: [[Date.now() - 86400000, 125], [Date.now(), 162.5]], BTC: [] }
+    } }));
+    await page.route(origin + "/json/coinvolume", route => route.fulfill({ json: { data: { LTC: { volume_24h: 100 } } } }));
     await page.goto(origin + "/offers");
+    const card = page.locator("#btcb2-container");
+    await card.locator("#btcb2-price-usd").filter({hasText: "N/A"}).waitFor({timeout: 10000});
+    assert.match(await page.locator("#ltc-price-usd").innerText(), /40/);
+    if (output) await card.screenshot({ path: path.join(output, "price-missing.png") });
+    await card.locator("#btcb2-price-usd").filter({ hasText: "162.5" }).waitFor();
+    assert.match(await card.innerText(), /0\.00325000/);
+    assert.match(await card.innerText(), /30\.00%/);
+    assert.deepEqual(priceReads, [false, false], "Only retry the local quote lookup");
+    if (output) await card.screenshot({ path: path.join(output, "price-recovered.png") });
+    console.log("PASS delayed XBT price, BTC conversion and 24h change");
     await page.locator("#coin_from_button").waitFor();
     await page.locator("#coin_from_button").evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForFunction(() => document.querySelector("#coin_from_button").style.width === "210px");
