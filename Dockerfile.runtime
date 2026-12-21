@@ -1,23 +1,25 @@
 FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS source
 WORKDIR /tmp/build
-ADD https://codeload.github.com/connorslab/basicswap/tar.gz/6d3ce78d8badba5ec961bd7c3a986fc72b9d194d /tmp/build/basicswap.tgz
-RUN echo '9c7d866cfb2b8a91ac98934a093c9ce8cc0c77fd423c6712a3d9624512c90704  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
+ADD https://codeload.github.com/connorslab/basicswap/tar.gz/39b4844c845f48e36c15808244a290e561ae74a2 /tmp/build/basicswap.tgz
+RUN echo 'b420d9e2f439a49c8a5c6831b8f543a9db7178291bc54c67d7f1bb63d4010cb0  basicswap.tgz' | sha256sum -c - && mkdir -p /opt/basicswap && tar -xf basicswap.tgz --strip-components=1 -C /opt/basicswap
 
 FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS build
 ARG TARGETARCH=amd64
 RUN test "$TARGETARCH" = amd64 && apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates cmake curl git pkg-config && rm -rf /var/lib/apt/lists/*
 WORKDIR /tmp/build
-COPY --from=source /opt/basicswap/requirements.txt /tmp/build/requirements.txt
+COPY --from=source /opt/basicswap/requirements.txt /opt/basicswap/requirements-build.txt /tmp/build/
 COPY runtime/gateway-requirements.txt /tmp/build/
-RUN python -m venv /opt/venv && CMAKE_BUILD_PARALLEL_LEVEL=2 /opt/venv/bin/pip install --no-cache-dir --require-hashes -r /tmp/build/requirements.txt -r /tmp/build/gateway-requirements.txt
+RUN python -m venv /opt/venv && \
+    /opt/venv/bin/pip install --no-cache-dir --require-hashes -r /tmp/build/requirements-build.txt && \
+    CMAKE_BUILD_PARALLEL_LEVEL=2 /opt/venv/bin/pip install --no-cache-dir --require-hashes --no-build-isolation -r /tmp/build/requirements.txt -r /tmp/build/gateway-requirements.txt
 ARG PART_URL=https://github.com/particl/particl-core/releases/download/v27.2.7.2/particl-27.2.7.2_nousb-x86_64-linux-gnu.tar.gz
-ARG XMR_URL=https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.4.tar.bz2
+ARG XMR_URL=https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.5.tar.bz2
 RUN curl -fsSL --retry 3 "$PART_URL" -o particl.tar.gz && curl -fsSL --retry 3 "$XMR_URL" -o monero.tar.bz2 && \
     echo 'ec06429f7b26035072efe85b3f8eed4b1f29e3a2407e4a4d5fe20fd145f10600  particl.tar.gz' | sha256sum -c - && \
-    echo 'ba2928962c101b609434bf8c1b43ad59ebe96c5525977284ca599d8bf0f02d10  monero.tar.bz2' | sha256sum -c - && \
+    echo '143522112e46ff2a878e96986302da732fa51a34411e4a3a75e75c3775f82978  monero.tar.bz2' | sha256sum -c - && \
     mkdir -p /opt/coins/particl /opt/coins/monero && tar -xf particl.tar.gz --strip-components=2 -C /opt/coins/particl \
     particl-27.2.7.2_nousb/bin/particld particl-27.2.7.2_nousb/bin/particl-cli particl-27.2.7.2_nousb/bin/particl-wallet && \
-    mv /opt/coins/particl/particld /opt/coins/particl/particld.real && tar -xf monero.tar.bz2 --strip-components=1 -C /opt/coins/monero monero-x86_64-linux-gnu-v0.18.5.4/monero-wallet-rpc
+    mv /opt/coins/particl/particld /opt/coins/particl/particld.real && tar -xf monero.tar.bz2 --strip-components=1 -C /opt/coins/monero monero-x86_64-linux-gnu-v0.18.5.5/monero-wallet-rpc
 COPY runtime/offline-particl.c /tmp/build/
 RUN cc -Wall -Wextra -Werror -O2 -o /opt/coins/particl/particld offline-particl.c
 FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS runtime
