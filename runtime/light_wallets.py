@@ -1,12 +1,10 @@
-"""Private integration profile for the shared Paperclip runtime."""
+"""Transparent wallets with two public chain data sources and local signing."""
 
 PUBLIC_WALLETS = (
     "bitcoincash",
     "dogecoin",
     "dash",
-    "decred",
     "firo",
-    "namecoin",
     "pivx",
 )
 
@@ -15,6 +13,8 @@ def configure_public_wallets(coins):
     # Never change the backend or key space of an existing wallet.
     for name in PUBLIC_WALLETS:
         current = coins.get(name)
+        if current and current.get("connection_type") == "none":
+            continue  # Respect wallets the operator explicitly disabled.
         if current is not None and (
             current.get("connection_type") != "light"
             or current.get("manage_daemon")

@@ -1,7 +1,6 @@
 from copy import deepcopy
 import unittest
 import json
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -17,14 +16,14 @@ class PublicWalletSettings(unittest.TestCase):
         }
         initial = deepcopy(coins)
         configure_public_wallets(coins)
-        self.assertEqual(len(coins), len(initial) + 7)
+        self.assertEqual(len(coins), len(initial) + 5)
         self.assertEqual({k: coins[k] for k in initial}, initial)
         self.assertNotIn("stable", coins)
         for name in PUBLIC_WALLETS:
             self.assertEqual(coins[name]["connection_type"], "light")
             self.assertFalse(coins[name]["manage_daemon"])
             self.assertFalse(coins[name]["manage_wallet_daemon"])
-        coins["decred"]["blocks_confirmed"] = 12
+        coins["dash"]["blocks_confirmed"] = 12
         saved = deepcopy(coins)
         configure_public_wallets(coins)
         self.assertEqual(coins, saved)
@@ -62,11 +61,17 @@ class PublicWalletSettings(unittest.TestCase):
                 setup_wallets,
                 "selection",
                 return_value={"btc": "public", "xbt": "public"},
-            ), patch.dict(os.environ, BSX_TEST_LIGHT_WALLETS="0"):
+            ):
                 setup_wallets.configure("example.invalid", 18081, path, fresh=True)
-                old = json.loads(path.read_text())["chainclients"]
-                self.assertEqual(set(old), set(config["chainclients"]))
-                os.environ["BSX_TEST_LIGHT_WALLETS"] = "1"
+                fresh = json.loads(path.read_text())
+                old = {k: fresh["chainclients"][k] for k in config["chainclients"]}
+                self.assertEqual(
+                    set(fresh["chainclients"]), set(old) | set(PUBLIC_WALLETS)
+                )
+                self.assertFalse(
+                    {"decred", "namecoin", "stable"} & set(fresh["chainclients"])
+                )
+                path.write_text(json.dumps(config))
                 setup_wallets.configure("example.invalid", 18081, path)
                 after = json.loads(path.read_text())
                 self.assertEqual(
