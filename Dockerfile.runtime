@@ -26,7 +26,7 @@ FROM docker.io/library/python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2c
 LABEL org.opencontainers.image.source="https://github.com/connorslab/basicswap-docker" \
       org.opencontainers.image.title="Paperclip BasicSwap runtime" \
       org.opencontainers.image.licenses="MIT"
-ENV BSX_MANAGED_WALLET_BACKENDS=1 HOME=/data/orderbook PYTHONPATH=/opt/basicswap PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV BSX_MANAGED_WALLET_BACKENDS=1 BSX_LIGHT_RPC_DIR=/data/orderbook/light-rpc HOME=/data/orderbook PYTHONPATH=/opt/basicswap PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gnupg libgomp1 && rm -rf /var/lib/apt/lists/* && useradd -u 1000 -M -d /data/orderbook basicswap
 COPY --from=source /opt/basicswap /opt/basicswap
 COPY --from=build /opt/ /opt/
