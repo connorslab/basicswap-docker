@@ -27,6 +27,7 @@ start() {
     for ((attempt=0; attempt<180; attempt++)); do
         if "$engine" exec "$name" bsx-health >/dev/null 2>&1 &&
             curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$port/login"; then
+            "$engine" exec "$name" bsx-health
             return
         fi
         if [[ $("$engine" inspect --format '{{.State.Running}}' "$name") != true ]]; then

@@ -63,6 +63,9 @@ function credential(name) {
     await page.goto(origin + "/wallets");
     await page.getByText("Back up wallets", { exact: true }).waitFor();
     await page.goto(origin + "/settings");
+    await page.locator("#coins-tab").waitFor();
+    assert.equal(await page.locator('.coin-card[data-coin="stable"]').count(), 0);
+    assert.equal(await page.locator('.coin-card[data-coin="bitcoinblake2b"]').count(), 1);
     await page.getByRole("link", { name: "Wallet connections" }).click();
     for (const ticker of ["btc", "xbt"]) {
       const select = page.locator('select[name="' + ticker + '"]');
@@ -114,7 +117,7 @@ function credential(name) {
       return route.fulfill({ json: { currency: "USD", source: "oracle", rates } });
     });
     await page.route(origin + "/json/coinhistory", route => route.fulfill({ json: {
-      data: { BTCB2: [[Date.now() - 86400000, 125], [Date.now(), 162.5]], BTC: [] }
+      data: { BTCB2: [[Date.now() - 84300000, 125], [Date.now(), 162.5]], BTC: [] }
     } }));
     await page.route(origin + "/json/coinvolume", route => route.fulfill({ json: { data: { LTC: { volume_24h: 100 } } } }));
     await page.goto(origin + "/offers");
