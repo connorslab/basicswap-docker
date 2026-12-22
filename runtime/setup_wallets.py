@@ -184,6 +184,9 @@ def configure(host, port, path=CONFIG, fresh=False):
                 config["chainclients"][COINS[ticker]]["startos_public_electrum"] = {}
     configure_servers(config, selected)
     coins = config["chainclients"]
+    if os.environ.get("BSX_TEST_LIGHT_WALLETS") == "1":
+        from light_wallets import configure_public_wallets
+        configure_public_wallets(coins)
     from node_rpc import apply_node
     for ticker, backend in selected.items():
         wallet = coins[COINS[ticker]]
