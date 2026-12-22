@@ -72,6 +72,7 @@ function credential(name) {
         width: Math.round(node.getBoundingClientRect().width),
         link: node.querySelector("a")?.getAttribute("href"),
       })));
+      assert.equal(grid[0]?.ticker, "BTCB2", "XBT must be first before and after its scan");
       assert.deepEqual(grid.map(item => item.ticker).sort(), [...expectedWallets].sort());
       for (const item of grid) {
         assert.ok(item.sameParent && item.width > 0 && item.width === grid[0].width, item.ticker);
