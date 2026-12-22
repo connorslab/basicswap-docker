@@ -10,10 +10,11 @@ New mainnet installations report completed swaps across all 14 pairs by default.
 
 **Existing installations must opt in to expanded reporting.** In **Settings > General**, select **Include all trading pairs in future reports** and click **Save reporting preference**. Until then, reporting stays limited to XBT/BTC, XBT/USDC (Arc) and XBT/XMR. Upgrades preserve disabled reporting and your existing preferences.
 
-The `0.19.7-paperclip.37` Docker release accepts offers for **14 pairs** by default. Each pair below works in either offer direction. XBT is Bitcoin Blake2b, BTC is Bitcoin on the SHA-256 chain, and USDC (Arc) is native USDC on Arc mainnet (`USDC_ARC` in the API).
+The `0.19.7-paperclip.38` Docker release supports **19 pairs** on direct connections. Each pair below works in either offer direction. XBT is Bitcoin Blake2b, BTC is Bitcoin on the SHA-256 chain, and USDC (Arc) is native USDC on Arc mainnet (`USDC_ARC` in the API).
 
 | Swap type | Pairs |
 | --- | --- |
+| Additional XBT swaps (direct connections) | XBT/BCH, XBT/DOGE, XBT/DASH, XBT/FIRO, XBT/PIVX |
 | Adaptor-signature swaps | XBT/BTC, XBT/XMR, XBT/LTC, BTC/XMR, BTC/LTC, LTC/XMR |
 | Ethereum contract escrow | XBT/ETH, BTC/ETH, LTC/ETH, XMR/ETH |
 | Arc contract escrow | XBT/USDC (Arc), BTC/USDC (Arc), LTC/USDC (Arc), XMR/USDC (Arc) |
@@ -24,11 +25,11 @@ XBT follows the standard swap rules for configured public wallets. The package d
 
 ## Start and sign in
 
-Create a directory for this installation and download its [release Compose file](https://github.com/connorslab/basicswap-docker/releases/download/v0.19.7-paperclip.37/compose.yaml). Use Docker with Compose v2.
+Create a directory for this installation and download its [release Compose file](https://github.com/connorslab/basicswap-docker/releases/download/v0.19.7-paperclip.38/compose.yaml). Use Docker with Compose v2.
 
 ```sh
 mkdir paperclip-basicswap && cd paperclip-basicswap
-curl -fLO https://github.com/connorslab/basicswap-docker/releases/download/v0.19.7-paperclip.37/compose.yaml
+curl -fLO https://github.com/connorslab/basicswap-docker/releases/download/v0.19.7-paperclip.38/compose.yaml
 docker compose pull basicswap
 docker compose up -d --no-build
 docker compose ps
@@ -105,7 +106,7 @@ Use `BSX_ELECTRS`, `BSX_ELECTRS_PRUNED`, `BSX_FULCRUM`, or `BSX_FULCRUM_PRUNED` 
 
 ### Direct Bitcoin Core or Knots RPC
 
-In `0.19.7-paperclip.37`, the packaged RPC client uses two fixed destinations. Map the applicable name to your node and make its RPC listener reachable at the indicated port. BTC and XBT can use different hosts.
+In `0.19.7-paperclip.38`, the packaged RPC client uses two fixed destinations. Map the applicable name to your node and make its RPC listener reachable at the indicated port. BTC and XBT can use different hosts.
 
 | Wallet | Name inside the container | Required RPC port |
 | --- | --- | --- |
@@ -184,7 +185,7 @@ docker compose -p basicswap-restored exec basicswap bsx-health
 
 ## Install from the signed release archive
 
-The [release](https://github.com/connorslab/basicswap-docker/releases/tag/v0.19.7-paperclip.37) includes the tested Docker image as a compressed archive. Download the release assets into a dedicated directory to verify them with GnuPG and GNU coreutils. The Paperclip release key has primary fingerprint `AC12 1D21 CE3B B408 763D D608 1651 28AF 9E2F 3216`.
+The [release](https://github.com/connorslab/basicswap-docker/releases/tag/v0.19.7-paperclip.38) includes the tested Docker image as a compressed archive. Download the release assets into a dedicated directory to verify them with GnuPG and GNU coreutils. The Paperclip release key has primary fingerprint `AC12 1D21 CE3B B408 763D D608 1651 28AF 9E2F 3216`.
 
 ```sh
 gpg --show-keys --fingerprint paperclip-release-signing-key.asc
@@ -195,7 +196,7 @@ gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum --check SHA256SUMS
 After verification, load the image and start it alongside the downloaded Compose file. First-time wallet setup still needs outbound network access.
 
 ```sh
-docker load --input basicswap-docker-0.19.7-paperclip.37-linux-amd64.docker.tar.gz
+docker load --input basicswap-docker-0.19.7-paperclip.38-linux-amd64.docker.tar.gz
 docker compose up -d --no-build --pull never
 ```
 
@@ -215,7 +216,15 @@ For packaging details, see [PACKAGING.md](PACKAGING.md).
 On a Linux test host, provide Docker or Podman, Bash, Python 3, curl, Node.js, the Node `playwright` package and its Chromium browser. Use an already loaded image. The test creates random volumes, binds a temporary loopback port and removes its fixture on exit. Fresh wallet setup requires the normal outbound network connections.
 
 ```sh
-bash qa/smoke.sh ghcr.io/connorslab/basicswap-docker:0.19.7-paperclip.37
+bash qa/smoke.sh ghcr.io/connorslab/basicswap-docker:0.19.7-paperclip.38
 ```
 
 Set `BSX_UPGRADE_FROM` to the previously released image to initialize a test wallet on that version and upgrade it before browser verification. Set `CONTAINER_ENGINE=podman` for Podman, `CHROME_BIN` for an existing Chromium executable, or `BSX_QA_SCREENSHOTS` to a private directory to retain rendered views. The suite checks access policy, generated file modes, login, unlock, websocket upgrade, sorting, filtering, clearing, encrypted recovery download, container recreation and stopped-volume restoration. Its UI actions use an unfunded fixture.
+
+## Additional XBT markets
+
+On direct connections, BCH, DOGE, DASH, FIRO and PIVX use lightweight public indexes and sign locally. Each trades with XBT in either direction. Use standard transparent deposits. FIRO Spark, mining rewards and staking rewards are unsupported in these wallets. No extra blockchain download is needed.
+
+Public services can associate address or script lookups with your IP. Two sources must agree before spending. Under **Settings → Coins → Backup RPC nodes**, you can add a read-only node to verify a payment if one public source is unavailable. At least one public index must still work. RPC credentials are stored in the service data and may be included in backups. Use a dedicated read-only login.
+
+Keep a full service backup, including the internal wallet, address counters and active swap records. Finish swaps before switching network modes. These five wallets require direct access and do not operate over Tor.

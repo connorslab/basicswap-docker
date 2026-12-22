@@ -66,6 +66,9 @@ function credential(name) {
     await page.locator("#coins-tab").waitFor();
     assert.equal(await page.locator('.coin-card[data-coin="stable"]').count(), 0);
     assert.equal(await page.locator('.coin-card[data-coin="bitcoinblake2b"]').count(), 1);
+    for (const coin of ["bitcoincash", "dogecoin", "dash", "firo", "pivx"]) {
+      assert.equal(await page.locator(`.coin-card[data-coin="${coin}"]`).count(), 1, coin);
+    }
     await page.getByRole("link", { name: "Wallet connections" }).click();
     for (const ticker of ["btc", "xbt"]) {
       const select = page.locator('select[name="' + ticker + '"]');
