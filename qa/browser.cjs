@@ -62,6 +62,28 @@ function credential(name) {
     assert.ok(session && session.httpOnly && session.sameSite === "Lax" && !session.secure);
     await page.goto(origin + "/wallets");
     await page.getByText("Back up wallets", { exact: true }).waitFor();
+    // A pending wallet must keep its place, including between two loaded cards.
+    const cards = page.locator("[data-wallet]");
+    const expectedWallets = ["BTC", "LTC", "XMR", "PIVX", "DASH", "FIRO", "BCH", "DOGE", "ETH", "USDC_ARC", "BTCB2"];
+    const checkGrid = async () => {
+      const grid = await cards.evaluateAll(nodes => nodes.map(node => ({
+        ticker: node.dataset.wallet,
+        sameParent: node.parentElement === nodes[0].parentElement,
+        width: Math.round(node.getBoundingClientRect().width),
+        link: node.querySelector("a")?.getAttribute("href"),
+      })));
+      assert.deepEqual(grid.map(item => item.ticker).sort(), [...expectedWallets].sort());
+      for (const item of grid) {
+        assert.ok(item.sameParent && item.width > 0 && item.width === grid[0].width, item.ticker);
+        assert.equal(item.link, "/wallet/" + item.ticker);
+      }
+    };
+    await checkGrid();
+    await inspect("wallets-grid");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkGrid();
+    await inspect("wallets-mobile");
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(origin + "/settings");
     await page.locator("#coins-tab").waitFor();
     assert.equal(await page.locator('.coin-card[data-coin="stable"]').count(), 0);
